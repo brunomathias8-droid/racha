@@ -67,7 +67,7 @@ function telaLogin() {
   const L = S.login || { modo: 'entrar' }, novo = L.modo === 'novo';
   return `<div class="login">
     <div class="center" style="padding:18px 0 6px">${pcard({ id: 'x', name: L.nome || 'Você', team: 'A', pos: 'MEI', lvl: 1, ovr: '??', attrs: { RIT: '?', FOR: '?', RES: '?', CON: '?', NUT: '?', HAB: '?' } }, 'md')}</div>
-    <h1 class="display" style="text-align:center">Treino, dieta e hábitos <span class="mark">valendo gol.</span></h1>
+    <h1 class="display" style="text-align:center">Treino e dieta <span class="mark">valendo gol.</span></h1>
     <div class="seg" role="tablist"><button role="tab" class="${novo ? '' : 'on'}" aria-selected="${!novo}" data-a="loginmodo" data-v="entrar">Entrar</button><button role="tab" class="${novo ? 'on' : ''}" aria-selected="${novo}" data-a="loginmodo" data-v="novo">Primeiro acesso</button></div>
     <form data-f="login" class="stack" autocomplete="on">
       ${novo ? inp('lconvite', 'Código de convite do grupo', L.convite || '', 'autocapitalize="characters" autocomplete="off" placeholder="Ex.: K7X2QM"') : ''}
@@ -153,9 +153,9 @@ function habitEvent(foto) {
     S.flags.perfect = false; marcarMudanca(); return;
   }
   const hn = {}; dn.forEach(h => hn[h.id] = h.name.split(' ·')[0]);
-  pushEvent(perfect ? `Dia perfeito: ${dn.length} hábitos` : `${dn.length} hábito${dn.length === 1 ? '' : 's'} marcado${dn.length === 1 ? '' : 's'} hoje`, dn.length * 5 + (perfect ? 15 : 0), 'hab', null,
+  if (N_HABITOS_CONTAM) pushEvent(perfect ? `Dia perfeito: ${dn.length} hábitos` : `${dn.length} hábito${dn.length === 1 ? '' : 's'} marcado${dn.length === 1 ? '' : 's'} hoje`, dn.length * 5 + (perfect ? 15 : 0), 'hab', null,
     { kind: 'habitos', habs: dn.map(h => h.id), hp: dn.filter(h => h.photo).map(h => h.id), perfect, hn, photo: foto || null });
-  if (perfect && !prev) { S.flags.perfect = true; toast(RACHA_ON ? 'Dia perfeito. +15 pts pro time' : 'Dia perfeito'); addXP(40); }
+  if (perfect && !prev) { S.flags.perfect = true; toast(RACHA_ON && N_HABITOS_CONTAM ? 'Dia perfeito. +15 pts pro time' : 'Dia perfeito'); addXP(40); }
   if (!perfect) S.flags.perfect = false;
 }
 function checkMacros() {
@@ -379,7 +379,7 @@ const A = {
     arr.forEach((x, i) => { x.m.team = pat[i % 4]; times[x.m.realId] = x.m.team; }); const avg = t => { const l = arr.filter(x => x.m.team === t); return l.reduce((a, x) => a + x.o, 0) / (l.length || 1); };
     enfileirar('sortear', { times }); toast(`Times sorteados · OVR médio ${fmt(avg('A'), 1)} × ${fmt(avg('B'), 1)}`); closeSheet(); render(); },
   novoconvite: () => { enfileirar('grupo', { novoConvite: true }); toast('Gerando código novo… o antigo deixa de valer.'); },
-  convidar: async () => { const txt = `Bora pro ${(S.G || {}).nome || 'racha'}? Treino, dieta e hábitos valendo gol. Abre no celular: ${linkConvite()} (código ${S.G.convite})`;
+  convidar: async () => { const txt = `Bora pro ${(S.G || {}).nome || 'racha'}? Treino e dieta valendo gol. Abre no celular: ${linkConvite()} (código ${S.G.convite})`;
     try { if (navigator.share) { await navigator.share({ title: 'RACHA', text: txt }); return; } } catch (e) { return; }
     try { await navigator.clipboard.writeText(txt); toast('Convite copiado. Cole no WhatsApp do grupo.'); } catch (e) { prompt('Copie o convite:', txt); } },
   challenge: d => openSheet({ k: 'newch', vs: d.id }),

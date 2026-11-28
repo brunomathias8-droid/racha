@@ -113,7 +113,7 @@ function scrHoje() {
     ${temDieta() ? `<button class="row" data-a="go" data-tab="dieta" data-dv="receitas"><span class="tile t-p">${ic('drum')}</span>
       <span><span class="t">${r.p > 0 ? `Faltam ${fmt(r.p)} g de proteína` : 'Proteína do dia fechada'}</span><span class="s">${r.p > 0 ? (bp ? `${esc(bp.r.n)}: ${fmt(bp.f.ideal, bp.f.ideal % 1 ? 1 : 0)} ${plu(bp.r.portion, bp.f.ideal)}` : 'Veja receitas que cabem no seu dia') : 'Agora é segurar as calorias'}</span></span><span class="chev">${ic('chev', 18)}</span></button>` : ''}
     <button class="row ${hp.length ? '' : 'done'}" data-a="go" data-tab="habitos"><span class="tile t-f">${ic('check')}</span>
-      <span><span class="t">${hp.length ? `${hp.length} hábito${hp.length > 1 ? 's' : ''} pendente${hp.length > 1 ? 's' : ''}` : 'Dia perfeito nos hábitos'}</span><span class="s">${hp.length ? hp.map(h => esc(h.name.split(' ·')[0])).join(', ') : (RACHA_ON ? '+15 pts de bônus garantidos' : 'Todos os hábitos cumpridos')}</span></span><span class="chev">${ic('chev', 18)}</span></button>
+      <span><span class="t">${hp.length ? `${hp.length} hábito${hp.length > 1 ? 's' : ''} pendente${hp.length > 1 ? 's' : ''}` : 'Dia perfeito nos hábitos'}</span><span class="s">${hp.length ? hp.map(h => esc(h.name.split(' ·')[0])).join(', ') : (RACHA_ON && N_HABITOS_CONTAM ? '+15 pts de bônus garantidos' : 'Todos os hábitos cumpridos')}</span></span><span class="chev">${ic('chev', 18)}</span></button>
     ${prox ? `<button class="row" data-a="go" data-tab="dieta" data-dv="hoje"><span class="tile">${ic('bowl')}</span>
       <span><span class="t">${esc(prox.name)} · ${prox.time}</span><span class="s">${prox.items.map(i => esc(i.food || i.label)).join(', ')}</span></span><span class="chev">${ic('chev', 18)}</span></button>` : ''}
   </div>
@@ -373,7 +373,7 @@ function scrHabitos() {
     <div class="between"><div><p class="eb">Hoje</p><div class="big">${dn}<span class="muted" style="font-size:24px">/${act.length}</span></div></div>
     <div class="stack" style="align-items:flex-end"><span class="chip">${ic('flame', 14)} ${S.user.streak} dia${S.user.streak === 1 ? '' : 's'} seguidos</span><button class="chip" data-a="greencard">${ic('card', 14)} ${S.user.freezes} ${S.user.freezes === 1 ? 'cartão verde' : 'cartões verdes'}</button></div></div>
     ${bar(dn, act.length || 1, 'var(--good)')}
-    <p class="small muted">${act.length && dn === act.length ? (RACHA_ON ? 'Dia perfeito. +15 pts pro time.' : 'Dia perfeito.') : (RACHA_ON ? 'Dia perfeito vale +15 pts pro time e sobe o HAB do seu card.' : 'Dia perfeito sobe o HAB do seu card.')}</p>
+    <p class="small muted">${act.length && dn === act.length ? (RACHA_ON && N_HABITOS_CONTAM ? 'Dia perfeito. +15 pts pro time.' : 'Dia perfeito.') : (RACHA_ON && N_HABITOS_CONTAM ? 'Dia perfeito vale +15 pts pro time e sobe o HAB do seu card.' : 'Dia perfeito sobe o HAB do seu card.')}</p>
   </div>
   <div class="stack">${S.habits.map((h, i) => { const done = habDone(h);
     const wk = [...(h.wk || []), done ? 1 : 0].slice(-7).map((v, j, a) => `<i class="${v ? 'on' : ''} ${j === a.length - 1 ? 'td' : ''}"></i>`).join('');

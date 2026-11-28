@@ -1,6 +1,6 @@
 # RACHA
 
-Treino, dieta e hábitos com os amigos, em dois times, valendo gol. App instalável no celular (iPhone e Android), sem loja.
+Treino e dieta com os amigos, em dois times, valendo gol. Hábitos ficam para cada um acompanhar. App instalável no celular (iPhone e Android), sem loja.
 
 ## Como funciona
 
@@ -44,8 +44,8 @@ Passo a passo para colocar no ar: [IMPLANTAR.md](IMPLANTAR.md).
 | Corrida ou outro esporte | 35 |
 | Refeição dentro do plano (até 5 por dia) | 5 |
 | Dia dentro dos macros | 25 |
-| Cada hábito cumprido (até 10 hábitos) | 5 |
-| Dia perfeito de hábitos | 15 |
+
+Hábitos não contam no placar (`N_HABITOS_CONTAM = false` em `nucleo.js`): são difíceis de conferir. Continuam valendo para a sequência, o XP e o HAB do card.
 
 Quem calcula os pontos é o servidor, pela tabela acima (`N_oficial` em `nucleo.js`): o que o aparelho manda como pontuação é ignorado.
 
