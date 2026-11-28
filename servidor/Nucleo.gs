@@ -9,9 +9,13 @@ var N_PONTOS = {
   esporte: 35,     // corrida ou outro esporte
   refeicao: 5,     // refeição dentro do plano (até 5 por dia)
   macros: 25,      // dia dentro dos macros
-  habito: 5,       // cada hábito cumprido
-  perfeito: 15     // bônus de dia perfeito de hábitos
+  habito: 5,       // cada hábito cumprido (só se N_HABITOS_CONTAM)
+  perfeito: 15     // bônus de dia perfeito de hábitos (só se N_HABITOS_CONTAM)
 };
+
+/* Hábitos não somam pontos para o time: são difíceis de conferir. Continuam valendo para a sequência, o XP e o HAB do card.
+   true traz de volta a pontuação (e, no modo competitivo, a escolha do grupo de quais hábitos contam com foto). */
+var N_HABITOS_CONTAM = false;
 
 /* Tetos de cada tipo de lance. */
 var N_LIMITES = { pr: 3, refeicoesDia: 5, habitos: 10 };
@@ -29,6 +33,7 @@ function N_gol(regras) { return N_regras(regras).photo ? 80 : 100; }
 
 /* O hábito conta no placar do modo competitivo? */
 function N_habConta(regras, id) {
+  if (!N_HABITOS_CONTAM) return false;
   var h = N_regras(regras).hab;
   if (Object.prototype.hasOwnProperty.call(h, id)) return !!h[id];
   return !!h.outros;
@@ -42,6 +47,7 @@ function N_habConta(regras, id) {
 function N_calc(e, regras, nomes) {
   var comp = N_regras(regras).photo, nm = nomes || function (x) { return x; };
   if (e.var === 'anulado') return { lines: [['Anulado pelo VAR', 0, 'O grupo votou para anular']], total: 0 };
+  if (e.kind === 'habitos' && !N_HABITOS_CONTAM) return { lines: [['Hábitos não contam no placar', 0, '']], total: 0 };
   if (e.kind === 'habitos') {
     var ids = N_habsLance(e.habs), hp = e.hp || [], ok = [], off = [], lines = [];
     ids.forEach(function (id) { if (!comp || (N_habConta(regras, id) && hp.indexOf(id) >= 0)) ok.push(id); else off.push(id); });
@@ -77,6 +83,7 @@ function N_oficial(e) {
     case 'refeicao': return [['Refeição dentro do plano × 1', P.refeicao]];
     case 'macros': return [['Dia dentro dos macros', P.macros]];
     case 'habitos':
+      if (!N_HABITOS_CONTAM) return [];
       var n = N_habsLance(e.habs).length;
       return n ? [['Hábito cumprido × ' + n, n * P.habito]].concat(e.perfect ? [['Bônus de dia perfeito', P.perfeito]] : []) : [];
   }
@@ -103,4 +110,4 @@ function N_placar(eventos, regras, segunda) {
   return { pts: pts, A: Math.floor(pts.A / g), B: Math.floor(pts.B / g), gol: g };
 }
 
-if (typeof module !== 'undefined') module.exports = { N_PONTOS: N_PONTOS, N_LIMITES: N_LIMITES, N_habsLance: N_habsLance, N_oficial: N_oficial, N_HABITOS_PADRAO: N_HABITOS_PADRAO, N_regras: N_regras, N_gol: N_gol, N_habConta: N_habConta, N_calc: N_calc, N_pts: N_pts, N_dataObj: N_dataObj, N_iso: N_iso, N_somaDias: N_somaDias, N_diasEntre: N_diasEntre, N_segunda: N_segunda, N_rodada: N_rodada, N_placar: N_placar };
+if (typeof module !== 'undefined') module.exports = { N_PONTOS: N_PONTOS, N_LIMITES: N_LIMITES, N_habsLance: N_habsLance, N_oficial: N_oficial, N_HABITOS_PADRAO: N_HABITOS_PADRAO, N_HABITOS_CONTAM: N_HABITOS_CONTAM, N_regras: N_regras, N_gol: N_gol, N_habConta: N_habConta, N_calc: N_calc, N_pts: N_pts, N_dataObj: N_dataObj, N_iso: N_iso, N_somaDias: N_somaDias, N_diasEntre: N_diasEntre, N_segunda: N_segunda, N_rodada: N_rodada, N_placar: N_placar };

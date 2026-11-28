@@ -170,7 +170,7 @@ function verificarAvisos() {
     var pend = st.habits.filter(function (h) { return st.day !== hoje || !(h.type === 'count' ? h.val >= h.target : h.val); });
     if (!pend.length) return;
     var nomes = pend.slice(0, 3).map(function (h) { return String(h.name).split(' ·')[0]; }).join(', ') + (pend.length > 3 ? ' e mais ' + (pend.length - 3) : '');
-    avisarPessoa_(p.ID, 'habitos', { titulo: pend.length === 1 ? 'Falta 1 hábito hoje' : 'Faltam ' + pend.length + ' hábitos hoje', corpo: nomes + '. Dia perfeito vale +15 pts.', url: '#habitos', tag: 'habitos' });
+    avisarPessoa_(p.ID, 'habitos', { titulo: pend.length === 1 ? 'Falta 1 hábito hoje' : 'Faltam ' + pend.length + ' hábitos hoje', corpo: nomes + (typeof N_HABITOS_CONTAM !== 'undefined' && N_HABITOS_CONTAM ? '. Dia perfeito vale +15 pts.' : '.'), url: '#habitos', tag: 'habitos' });
   });
 
   if (dow === 0 && hora === 19 && !feito('placar')) {
