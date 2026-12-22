@@ -1,4 +1,4 @@
-# Como colocar o RACHA no ar
+# Como colocar o Tá Pago (antigo RACHA) no ar
 
 São 4 partes. As partes 1 e 2 levam uns 15 minutos e já deixam o app funcionando. As partes 3 e 4 (IA do PDF e notificações) podem ser feitas depois.
 
@@ -51,7 +51,7 @@ São 4 partes. As partes 1 e 2 levam uns 15 minutos e já deixam o app funcionan
 
 ### Convidar os amigos
 
-No app: **Racha › engrenagem › Mandar convite**. O link já leva o código. Cada pessoa cria o próprio nome e PIN. Os times são montados na entrada (quem entra vai para o time com menos gente); depois você pode sortear de novo pelo OVR.
+No app: **Disputa › engrenagem › Mandar convite**. O link já leva o código. Cada pessoa cria o próprio nome e PIN. Os times são montados na entrada (quem entra vai para o time com menos gente); depois você pode sortear de novo pelo OVR.
 
 ---
 
@@ -112,4 +112,4 @@ Depois, no Apps Script, execute **ativarAvisos** (cria o gatilho de hora em hora
 | Dieta › Enviar PDF diz que a leitura "ainda não foi ligada" | Falta `ia_provedor` ou `ia_chave` na aba Config, ou a implantação não foi atualizada para a versão nova |
 | Alguém esqueceu o PIN | No Apps Script, rode `redefinirPin('Nome', '1234')` (edite os valores na função antes) |
 | Celular perdido | Rode `encerrarTodasSessoes` |
-| Fechar a entrada de gente nova | Racha › engrenagem › Gerar código novo |
+| Fechar a entrada de gente nova | Disputa › engrenagem › Gerar código novo |

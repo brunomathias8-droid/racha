@@ -82,7 +82,7 @@ function secaoPush() {
       ? `<div class="note"><span>No iPhone, as notificações só funcionam com o app <b>instalado na tela de início</b> (iOS 16.4 ou mais novo).</span></div><button class="btn block" data-a="instalar">Como instalar</button>`
       : '<div class="note"><span>Este navegador não recebe notificações. No Android, use o Chrome; no computador, Chrome, Edge ou Safari.</span></div>';
   }
-  if (Notification.permission === 'denied') return `<div class="note warn"><span>As notificações estão bloqueadas para o RACHA neste aparelho. ${IOS ? 'Libere em <b>Ajustes do iPhone › Notificações › RACHA</b>.' : 'Libere nas configurações do app ou do site (cadeado ao lado do endereço).'}</span></div>`;
+  if (Notification.permission === 'denied') return `<div class="note warn"><span>As notificações estão bloqueadas para o Tá Pago neste aparelho. ${IOS ? 'Libere em <b>Ajustes do iPhone › Notificações › Tá Pago</b>.' : 'Libere nas configurações do app ou do site (cadeado ao lado do endereço).'}</span></div>`;
   if (tok && Notification.permission === 'granted') {
     const tipos = pushTiposLocais(), nomes = (PUSH.cfg && PUSH.cfg.tipos) || { gols: 'Gol no clássico', var: 'VAR chamado', desafios: 'Desafios', treino: 'Treino do dia, às 7h', habitos: 'Hábitos pendentes, às 21h', placar: 'Placar da rodada, domingo às 19h', resenha: 'Posts e comentários na resenha' };
     if (!PUSH.cfg) carregarPushConfig();

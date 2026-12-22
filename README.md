@@ -1,4 +1,6 @@
-# RACHA
+# Tá Pago
+
+Antes se chamava RACHA. O repositório, o endereço, a planilha e as chaves internas (`racha_`, `#racha`) mantêm o nome antigo para ninguém perder o login nem os dados.
 
 Treino com os amigos, em dois times, valendo gol. Dieta e hábitos ficam para cada um acompanhar. App instalável no celular (iPhone e Android), sem loja.
 
@@ -25,7 +27,7 @@ Passo a passo para colocar no ar: [IMPLANTAR.md](IMPLANTAR.md).
 | `config.js` | Endereço /exec da API |
 | `nucleo.js` | Regras do placar, iguais no app e no servidor (cópia em `servidor/Nucleo.gs`, via `build.sh`) |
 | `base.js` | Estado, armazenamento no aparelho, API, fila offline, sincronização, virada do dia, atributos |
-| `telas.js` | Telas Hoje, Dieta, Treino, Hábitos e Racha |
+| `telas.js` | Telas Hoje, Dieta, Treino, Hábitos e Disputa |
 | `paineis.js` | Painéis (card, atributos, VAR, dieta, treino, grupo, perfil, anamnese) |
 | `acoes.js` | O que cada toque faz, login e inicialização |
 | `push.js` | Notificações (Firebase Cloud Messaging) |

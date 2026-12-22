@@ -2,10 +2,10 @@
   <defs>
     <linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F7D774"/><stop offset="1" stop-color="#C9952B"/></linearGradient>
     <radialGradient id="bg" cx="50%" cy="30%" r="80%"><stop offset="0" stop-color="#1C2A55"/><stop offset="1" stop-color="#0B1020"/></radialGradient>
+    <linearGradient id="v" gradientUnits="userSpaceOnUse" x1="0" y1="200" x2="0" y2="320"><stop offset="0" stop-color="#F7D774"/><stop offset="1" stop-color="#C9952B"/></linearGradient>
   </defs>
   <rect width="512" height="512" rx="112" fill="url(#bg)"/>
   <path d="M256 78 L398 128 V250 C398 338 338 398 256 432 C174 398 114 338 114 250 V128 Z" fill="url(#g)"/>
   <path d="M256 104 L374 146 V250 C374 324 324 376 256 406 C188 376 138 324 138 250 V146 Z" fill="#0F1733"/>
-  <text x="256" y="322" text-anchor="middle" font-family="Arial Black, Helvetica, Arial, sans-serif" font-weight="900" font-size="190" fill="url(#g)">R</text>
-  <path d="M190 360 H322" stroke="#F0555A" stroke-width="14" stroke-linecap="round"/>
+  <path d="M182 262 L236 316 L334 202" fill="none" stroke="url(#v)" stroke-width="40" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>
