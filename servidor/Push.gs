@@ -161,7 +161,7 @@ function verificarAvisos() {
     var st = estadoDe(p.ID); if (!st || !Array.isArray(st.week)) return;
     var d = st.week.filter(function (w) { return w.d === DIAS_ABREV[dow]; })[0];
     if (!d || d.type === 'rest') return;
-    var pts = d.type === 'musc' ? 50 : 35;
+    var pts = d.type === 'musc' ? 50 : N_ptsEsporte(hoje);
     avisarPessoa_(p.ID, 'treino', { titulo: 'Hoje: ' + d.title, corpo: 'Vale +' + pts + ' pts pro ' + nomeTime_(p.Time) + '.' + (d.note ? ' ' + d.note : ''), url: '#treino', tag: 'treino' });
   });
 

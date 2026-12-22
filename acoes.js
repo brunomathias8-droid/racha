@@ -67,7 +67,7 @@ function telaLogin() {
   const L = S.login || { modo: 'entrar' }, novo = L.modo === 'novo';
   return `<div class="login">
     <div class="center" style="padding:18px 0 6px">${pcard({ id: 'x', name: L.nome || 'Você', team: 'A', pos: 'MEI', lvl: 1, ovr: '??', attrs: { RIT: '?', FOR: '?', RES: '?', CON: '?', NUT: '?', HAB: '?' } }, 'md')}</div>
-    <h1 class="display" style="text-align:center">Treino e dieta <span class="mark">valendo gol.</span></h1>
+    <h1 class="display" style="text-align:center">Treino <span class="mark">valendo gol.</span></h1>
     <div class="seg" role="tablist"><button role="tab" class="${novo ? '' : 'on'}" aria-selected="${!novo}" data-a="loginmodo" data-v="entrar">Entrar</button><button role="tab" class="${novo ? 'on' : ''}" aria-selected="${novo}" data-a="loginmodo" data-v="novo">Primeiro acesso</button></div>
     <form data-f="login" class="stack" autocomplete="on">
       ${novo ? inp('lconvite', 'Código de convite do grupo', L.convite || '', 'autocapitalize="characters" autocomplete="off" placeholder="Ex.: K7X2QM"') : ''}
@@ -109,10 +109,12 @@ async function comprimir(file, max = 1280, q = .74) {
 function schedulePreviewsSafe() { if (typeof schedulePreviews === 'function') schedulePreviews(); }
 
 /* ============ lances do dia ============ */
+/* A dieta só pontua (e só pede foto) nas rodadas anteriores às regras só de treino. */
+const dietaConta = () => RACHA_ON && !N_soTreino(S.day);
 function doMeal(id, photo, itens) { const m = S.meals.find(x => x.id === id); if (!m) return;
   (itens || m.items).forEach(it => S.log.push({ ...it, subs: undefined, meal: m.id })); m.done = true; m.photo = !!photo;
   mealEvent(m, photo); const nx = S.meals.find(x => !x.done); S.logMeal = nx ? nx.id : 'extra';
-  toast(regras().photo && !photo ? `${m.name} registrado · sem foto não pontua` : `${m.name} registrado${RACHA_ON ? ' · +5 pts' : ''}`); addXP(15); checkMacros(); render(); }
+  toast(dietaConta() && regras().photo && !photo ? `${m.name} registrado · sem foto não pontua` : `${m.name} registrado${dietaConta() ? ' · +5 pts' : ''}`); addXP(15); checkMacros(); render(); }
 /* Refeição com outras opções no plano (PDF): a pessoa escolhe qual comeu e, item a item, as substituições do plano. Vale só para hoje. */
 const opcoesRef = m => [{ name: 'Opção principal', items: m.items }, ...(m.alts || [])];
 const temOpcoes = m => (m.alts || []).length > 0 || m.items.some(i => (i.subs || []).length);
@@ -127,6 +129,7 @@ function evFinalize(photo) { const s = S.sheet; closeSheet();
 /* Um lance por refeição por dia (chave ref-<id>): lançar de novo atualiza o mesmo lance; reabrir ou pular apaga. */
 const idLanceRefeicao = m => S.eu + '-' + S.day + '-ref-' + m.id;
 function mealEvent(m, photo) {
+  if (N_soTreino(S.day)) return;
   const id = idLanceRefeicao(m), n = S.events.filter(e => e.who === 'u' && e.kind === 'refeicao' && e.day === S.day && e.id !== id).length; if (n >= 5) return;
   pushEvent(`${m.name} dentro do plano`, 5, 'ref-' + m.id, [['Refeição dentro do plano × 1', 5]], { kind: 'refeicao', ev: photo ? 'foto' : null, photo: photo || null }); }
 function mealEventDel(m) {
@@ -162,7 +165,7 @@ function checkMacros() {
   if (!S.goals) return;
   const c = consumed(), g = S.goals, ok = Math.abs(c.kcal - g.kcal) <= g.kcal * .1 && c.p >= g.p * .9 && c.c <= g.c * 1.1 && c.f <= g.f * 1.1;
   if (ok && !S.flags.macros) { S.flags.macros = true; const dn = S.meals.filter(m => m.done && !m.skip);
-    pushEvent('Fechou os macros do dia', 25, 'macros', [['Dia dentro dos macros', 25]], { kind: 'macros', ev: dn.length && dn.every(m => m.photo) ? 'foto' : null }); addXP(50); toast(RACHA_ON ? 'Macros fechados. +25 pts' : 'Macros fechados'); }
+    if (!N_soTreino(S.day)) pushEvent('Fechou os macros do dia', 25, 'macros', [['Dia dentro dos macros', 25]], { kind: 'macros', ev: dn.length && dn.every(m => m.photo) ? 'foto' : null }); addXP(50); toast(dietaConta() ? 'Macros fechados. +25 pts' : 'Macros fechados'); }
 }
 /* Foto do prato: a pessoa reescreve um item ("arroz integral", "2 ovos") e ele é lido de novo (TACO, depois IA). Sem quantidade, mantém as gramas. */
 async function trocarItemPrato(i, txt) {
@@ -239,11 +242,11 @@ const A = {
   other: d => { S.logMeal = d.id; render(); const i = $('#logtxt'); i.focus(); i.scrollIntoView({ block: 'center' }); },
   ateplan: d => { const m = S.meals.find(x => x.id === d.id); if (!m) return;
     if (temOpcoes(m)) { openSheet({ k: 'comi', id: m.id, o: 0, sel: [] }); return; }
-    if (regras().photo) openSheet({ k: 'evid', what: 'meal', id: d.id }); else doMeal(d.id, null); },
+    if (regras().photo && dietaConta()) openSheet({ k: 'evid', what: 'meal', id: d.id }); else doMeal(d.id, null); },
   comiop: d => { S.sheet.o = +d.v; S.sheet.sel = []; renderSheet(); },
   comiok: () => { const s = S.sheet, itens = itensEscolhidos(s); if (!itens.length) return;
-    if (regras().photo) openSheet({ k: 'evid', what: 'meal', id: s.id, itens }); else { closeSheet(); doMeal(s.id, null, itens); } },
-  mealdone: d => { const m = S.meals.find(x => x.id === d.id); m.done = true; const nx = S.meals.find(x => !x.done); S.logMeal = nx ? nx.id : 'extra'; toast(`${m.name} registrado fora do plano. Conta para o NUT${RACHA_ON ? ', não para o placar' : ''}.`); checkMacros(); render(); },
+    if (regras().photo && dietaConta()) openSheet({ k: 'evid', what: 'meal', id: s.id, itens }); else { closeSheet(); doMeal(s.id, null, itens); } },
+  mealdone: d => { const m = S.meals.find(x => x.id === d.id); m.done = true; const nx = S.meals.find(x => !x.done); S.logMeal = nx ? nx.id : 'extra'; toast(`${m.name} registrado fora do plano. Conta para o NUT${dietaConta() ? ', não para o placar' : ''}.`); checkMacros(); render(); },
   mealskip: d => { const m = S.meals.find(x => x.id === d.id); if (!m) return;
     S.log = S.log.filter(i => i.meal !== m.id); m.done = true; m.skip = true; m.photo = null; mealEventDel(m); proximaRefeicao();
     toast(`${m.name}: marcada como pulada`); render(); },
@@ -260,7 +263,7 @@ const A = {
   logrecipe: () => { const s = S.sheet, r = RECIPES.find(x => x.id === s.id), n = s.n;
     S.log.push({ label: `${fmt(n, n % 1 ? 1 : 0)} ${plu(r.portion, n)} · ${r.n}`, food: r.n, kcal: r.m.kcal * n, p: r.m.p * n, c: r.m.c * n, f: r.m.f * n, meal: s.meal });
     if (s.meal !== 'extra') { const m = S.meals.find(x => x.id === s.meal); if (m && !m.done) { m.done = true; mealEvent(m, null); } }
-    closeSheet(); toast(regras().photo && s.meal !== 'extra' ? `${r.n} registrado · sem foto não pontua no modo competitivo` : `${r.n} registrado`); addXP(15); checkMacros(); S.tab = 'dieta'; S.dv = 'hoje'; render(false); },
+    closeSheet(); toast(dietaConta() && regras().photo && s.meal !== 'extra' ? `${r.n} registrado · sem foto não pontua no modo competitivo` : `${r.n} registrado`); addXP(15); checkMacros(); S.tab = 'dieta'; S.dv = 'hoje'; render(false); },
   doswap: d => { const m = S.meals.find(x => x.id === S.sheet.id), i = S.sheet.i, cur = m.items[i], o = swapsFor(cur)[+d.i];
     const novo = { ...o.it, subs: [{ ...cur, subs: undefined }, ...(cur.subs || []).filter(x => x.label !== o.it.label)] }; m.items[i] = novo; closeSheet(); toast(`${cur.food || cur.label} trocado por ${novo.food || novo.label}`); render(); },
   altswap: d => { const m = S.meals.find(x => x.id === d.id), a = m.alts[+d.i], old = m.items; m.items = a.items; m.alts[+d.i] = { name: 'Opção anterior', items: old }; toast('Opção trocada'); render(); },
@@ -280,7 +283,7 @@ const A = {
   platedel: d => { S.sheet.itens.splice(+d.i, 1); renderSheet(); },
   plateok: () => { const s = S.sheet, meal = s.meal; addItensLog(s.itens, meal);
     if (meal !== 'extra') { const m = S.meals.find(x => x.id === meal); if (m && !m.done) { m.done = true; m.photo = true; mealEvent(m, s.img); } }
-    closeSheet(); toast(meal === 'extra' ? 'Prato registrado' : 'Prato registrado · a foto vale como evidência'); addXP(15); checkMacros(); render(); },
+    closeSheet(); toast(meal === 'extra' ? 'Prato registrado' : dietaConta() ? 'Prato registrado · a foto vale como evidência' : 'Prato registrado'); addXP(15); checkMacros(); render(); },
   // treino
   coach: d => { if (d.v === 'ok') { Object.entries(S.sug).forEach(([k, x]) => Object.entries(x).forEach(([n, kg]) => { const e = W[k] && W[k].ex.find(y => y.n === n); if (e) e.kg = kg; })); S.sess = {}; toast('Cargas atualizadas no plano'); } else toast('Plano mantido'); S.sug = {}; render(); },
   openday: d => openSheet({ k: 'day', i: +d.i }),
@@ -336,20 +339,21 @@ const A = {
     if (RACHA_ON && s.post !== false) { const cid = uidNovo(), texto = `${w.name} · ${w.sub} concluído. ${fmt(r.vol)} kg de volume${r.prs ? `, ${r.prs} PR${r.prs > 1 ? 's' : ''}` : ''}.`;
       S.feed.unshift({ id: S.eu + '-' + cid, who: 'u', ts: Date.now(), text: texto, scene: 'dumbbell', photo: s.photo || null, reacoes: { like: [], fire: [] }, coments: [], pending: true });
       enfileirar('postar', { id: cid, texto, cena: 'dumbbell', foto: s.photo || null }); }
-    pushEvent(txt, 50 + Math.min(r.prs, 3) * 10, null, [['Treino de musculação concluído', 50], ...(r.prs ? [['Recorde pessoal × ' + Math.min(r.prs, 3), Math.min(r.prs, 3) * 10]] : [])], { kind: 'treino', ev: s.photo ? 'foto' : null, photo: s.photo || null, vol: Math.round(r.vol), prs: r.prs, min: s.min });
+    const calc = N_oficial({ kind: 'treino', day: S.day, prs: r.prs });
+    pushEvent(txt, calc.reduce((a, l) => a + l[1], 0), null, calc, { kind: 'treino', ev: s.photo ? 'foto' : null, photo: s.photo || null, vol: Math.round(r.vol), prs: r.prs, min: s.min });
     addXP(120 + r.prs * 30, r.prs ? 'Recorde pessoal conta para o FOR.' : ''); toast('Treino concluído'); render(); },
   sdur: d => { S.sheet.dur = +d.v; renderSheet(); },
   logsport: () => { const s = S.sheet, h = hd(); S.sportsLog.unshift({ sport: s.v, dur: s.dur, pse: s.pse, day: S.day, kcal: s.kcal || null }); if (s.kcal) h.kcalAtiv = (h.kcalAtiv || 0) + s.kcal;
     h.trained = true; h.sport = true; h.min = (h.min || 0) + s.dur; if (s.dur >= 60) h.longas = (h.longas || 0) + 1;
-    closeSheet(); pushEvent(`${s.v} · ${s.dur} min`, 35, null, [['Corrida ou outro esporte', 35]], { kind: 'esporte', ev: s.photo ? 'foto' : null, photo: s.photo || null, min: s.dur }); addXP(60); toast(`${s.v} registrado${RACHA_ON ? '. +35 pts' : ''}`); render(); },
+    closeSheet(); pushEvent(`${s.v} · ${s.dur} min`, N_ptsEsporte(S.day), null, [['Corrida ou outro esporte', N_ptsEsporte(S.day)]], { kind: 'esporte', ev: s.photo ? 'foto' : null, photo: s.photo || null, min: s.dur }); addXP(60); toast(`${s.v} registrado${RACHA_ON ? `. +${N_ptsEsporte(S.day)} pts` : ''}`); render(); },
   runrt: d => { S.sheet.rt = d.v; renderSheet(); },
   logrun: () => { const s = S.sheet, km = parseFloat(String(s.km || ($('#runkm') || {}).value || '').replace(',', '.')), sec = parseTempo(s.tempo || ($('#runtempo') || {}).value);
     if (!(km > 0 && km < 300) || !(sec > 60)) { toast('Preencha distância e tempo'); return; }
     const fc = parseInt(s.fc, 10) || null, h = hd();
     S.runs.push({ day: S.day, ts: Date.now(), km, sec, fc, rt: s.rt, ev: !!s.photo, kcal: s.kcal || null }); if (s.kcal) h.kcalAtiv = (h.kcalAtiv || 0) + s.kcal;
     h.trained = true; h.runs = (h.runs || 0) + 1; h.km = (h.km || 0) + km; h.min = (h.min || 0) + Math.round(sec / 60); if (sec >= 3600) h.longas = (h.longas || 0) + 1;
-    closeSheet(); pushEvent(`${s.rt} de ${fmt(km, 1)} km · ${pace(sec / km)}/km`, 35, null, [['Corrida ou outro esporte', 35]], { kind: 'corrida', ev: s.photo ? 'foto' : null, photo: s.photo || null, km, sec });
-    addXP(60); toast(`Corrida registrada${RACHA_ON ? '. +35 pts' : ''}`); S.tab = 'treino'; S.tv = 'corrida'; render(false); },
+    closeSheet(); pushEvent(`${s.rt} de ${fmt(km, 1)} km · ${pace(sec / km)}/km`, N_ptsEsporte(S.day), null, [['Corrida ou outro esporte', N_ptsEsporte(S.day)]], { kind: 'corrida', ev: s.photo ? 'foto' : null, photo: s.photo || null, km, sec });
+    addXP(60); toast(`Corrida registrada${RACHA_ON ? `. +${N_ptsEsporte(S.day)} pts` : ''}`); S.tab = 'treino'; S.tv = 'corrida'; render(false); },
   // hábitos
   hcheck: d => { const h = S.habits[+d.i]; if (!h.val && regras().photo && N_habConta(regras(), h.id)) { openSheet({ k: 'evid', what: 'habit', i: +d.i }); return; }
     h.val = h.val ? 0 : 1; if (!h.val) h.photo = null; if (h.val) addXP(10); habitEvent(); render(); },
@@ -379,7 +383,7 @@ const A = {
     arr.forEach((x, i) => { x.m.team = pat[i % 4]; times[x.m.realId] = x.m.team; }); const avg = t => { const l = arr.filter(x => x.m.team === t); return l.reduce((a, x) => a + x.o, 0) / (l.length || 1); };
     enfileirar('sortear', { times }); toast(`Times sorteados · OVR médio ${fmt(avg('A'), 1)} × ${fmt(avg('B'), 1)}`); closeSheet(); render(); },
   novoconvite: () => { enfileirar('grupo', { novoConvite: true }); toast('Gerando código novo… o antigo deixa de valer.'); },
-  convidar: async () => { const txt = `Bora pro ${(S.G || {}).nome || 'racha'}? Treino e dieta valendo gol. Abre no celular: ${linkConvite()} (código ${S.G.convite})`;
+  convidar: async () => { const txt = `Bora pro ${(S.G || {}).nome || 'racha'}? Treino valendo gol. Abre no celular: ${linkConvite()} (código ${S.G.convite})`;
     try { if (navigator.share) { await navigator.share({ title: 'RACHA', text: txt }); return; } } catch (e) { return; }
     try { await navigator.clipboard.writeText(txt); toast('Convite copiado. Cole no WhatsApp do grupo.'); } catch (e) { prompt('Copie o convite:', txt); } },
   challenge: d => openSheet({ k: 'newch', vs: d.id }),

@@ -1,6 +1,6 @@
 # RACHA
 
-Treino e dieta com os amigos, em dois times, valendo gol. Hábitos ficam para cada um acompanhar. App instalável no celular (iPhone e Android), sem loja.
+Treino com os amigos, em dois times, valendo gol. Dieta e hábitos ficam para cada um acompanhar. App instalável no celular (iPhone e Android), sem loja.
 
 ## Como funciona
 
@@ -39,11 +39,13 @@ Passo a passo para colocar no ar: [IMPLANTAR.md](IMPLANTAR.md).
 
 | Lance | Pts |
 |---|---|
-| Treino de musculação concluído | 50 |
-| Recorde pessoal (até 3 por treino) | 10 |
-| Corrida ou outro esporte | 35 |
-| Refeição dentro do plano (até 5 por dia) | 5 |
-| Dia dentro dos macros | 25 |
+| Treino de musculação | 50 |
+| Corrida ou qualquer outro esporte | 50 |
+| Semana perfeita: 5 dias com treino na rodada | 50 |
+
+Vale para lances a partir de 28/12/2026 (`N_SO_TREINO_DESDE` em `nucleo.js`). Conta 1 musculação e 1 corrida ou esporte por dia. O bônus é calculado a partir dos lances, não gravado: se o VAR anular um treino e a pessoa ficar abaixo de 5 dias, ele sai. Dieta e recorde pessoal não pontuam.
+
+Antes dessa data: musculação 50, recorde pessoal 10 (até 3), corrida ou esporte 35, refeição no plano 5 (até 5 por dia), dia nos macros 25.
 
 Hábitos não contam no placar (`N_HABITOS_CONTAM = false` em `nucleo.js`): são difíceis de conferir. Continuam valendo para a sequência, o XP e o HAB do card.
 
