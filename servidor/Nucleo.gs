@@ -17,6 +17,15 @@ var N_PONTOS = {
    true traz de volta a pontuação (e, no modo competitivo, a escolha do grupo de quais hábitos contam com foto). */
 var N_HABITOS_CONTAM = false;
 
+/* Regras só de treino: valem para lances a partir deste dia (uma segunda-feira). Antes dele, tudo segue pela tabela antiga.
+   Todo treino vale o mesmo; dieta e recorde pessoal não pontuam; conta 1 musculação e 1 corrida ou esporte por dia;
+   quem treina em N_META_SEMANA dias da rodada ganha o bônus de semana perfeita. */
+var N_SO_TREINO_DESDE = '2026-12-28';
+var N_PTS_TREINO = 50, N_META_SEMANA = 5, N_BONUS_SEMANA = 50;
+function N_soTreino(dia) { return String(dia) >= N_SO_TREINO_DESDE; }
+function N_ptsEsporte(dia) { return N_soTreino(dia) ? N_PTS_TREINO : N_PONTOS.esporte; }
+function N_ehTreino(e) { return e.kind === 'treino' || e.kind === 'esporte' || e.kind === 'corrida'; }
+
 /* Tetos de cada tipo de lance. */
 var N_LIMITES = { pr: 3, refeicoesDia: 5, habitos: 10 };
 
@@ -47,6 +56,8 @@ function N_habConta(regras, id) {
 function N_calc(e, regras, nomes) {
   var comp = N_regras(regras).photo, nm = nomes || function (x) { return x; };
   if (e.var === 'anulado') return { lines: [['Anulado pelo VAR', 0, 'O grupo votou para anular']], total: 0 };
+  if (e.kind === 'semana') return { lines: [['Semana perfeita', N_BONUS_SEMANA, N_META_SEMANA + ' dias com treino na rodada']], total: N_BONUS_SEMANA };
+  if (N_soTreino(e.day) && (e.kind === 'refeicao' || e.kind === 'macros')) return { lines: [['Dieta não conta no placar', 0, '']], total: 0 };
   if (e.kind === 'habitos' && !N_HABITOS_CONTAM) return { lines: [['Hábitos não contam no placar', 0, '']], total: 0 };
   if (e.kind === 'habitos') {
     var ids = N_habsLance(e.habs), hp = e.hp || [], ok = [], off = [], lines = [];
@@ -56,7 +67,8 @@ function N_calc(e, regras, nomes) {
     if (comp && off.length) lines.push(['Não conta no placar: ' + off.map(nm).join(', '), 0, 'Fora da regra do grupo ou sem foto']);
     return { lines: lines, total: lines.reduce(function (a, l) { return a + l[1]; }, 0) };
   }
-  var base = (e.calc && e.calc.length ? e.calc : [['Lance', Number(e.pts) || 0]]).map(function (l) { return [l[0], Number(l[1]) || 0, l[2] || '']; });
+  if (e.rep) return { lines: [[e.kind === 'treino' ? 'Já havia uma musculação neste dia' : 'Já havia uma corrida ou esporte neste dia', 0, 'Conta 1 de cada por dia']], total: 0 };
+  var base = (N_soTreino(e.day) && N_ehTreino(e) ? N_oficial(e) : e.calc && e.calc.length ? e.calc : [['Lance', Number(e.pts) || 0]]).map(function (l) { return [l[0], Number(l[1]) || 0, l[2] || '']; });
   if (comp && !e.ev) return { lines: base.map(function (l) { return [l[0], 0, '']; }).concat([['Sem evidência: não conta no modo competitivo', 0, '']]), total: 0, noev: true };
   return { lines: base, total: base.reduce(function (a, l) { return a + l[1]; }, 0) };
 }
@@ -75,6 +87,11 @@ function N_habsLance(l) {
  */
 function N_oficial(e) {
   var P = N_PONTOS;
+  if (N_soTreino(e.day)) {
+    if (e.kind === 'treino') return [['Treino de musculação', N_PTS_TREINO]];
+    if (N_ehTreino(e)) return [['Corrida ou outro esporte', N_PTS_TREINO]];
+    if (e.kind !== 'habitos') return [];
+  }
   switch (e.kind) {
     case 'treino':
       var pr = Math.max(0, Math.min(N_LIMITES.pr, Math.floor(Number(e.prs) || 0)));
@@ -99,15 +116,42 @@ function N_diasEntre(a, b) { return Math.round((N_dataObj(b) - N_dataObj(a)) / 8
 function N_segunda(iso) { var d = N_dataObj(iso), w = (d.getDay() + 6) % 7; d.setDate(d.getDate() - w); return N_iso(d); }
 function N_rodada(iso, inicio) { return Math.floor(N_diasEntre(N_segunda(inicio || iso), N_segunda(iso)) / 7) + 1; }
 
+/**
+ * Lances prontos para somar: marca com rep o que passa do limite diário e acrescenta o bônus de semana perfeita.
+ * O bônus é calculado aqui, não gravado: se o VAR anular um treino e a pessoa ficar abaixo da meta, ele some sozinho.
+ */
+function N_lances(eventos, regras) {
+  var vistos = {}, dias = {}, out = [];
+  eventos.filter(function (e) { return !e.excluido && e.kind !== 'semana'; }).map(function (e, i) { return { e: e, i: i, k: e.day + ' ' + (e.t || '') }; })
+    .sort(function (a, b) { return a.k < b.k ? -1 : a.k > b.k ? 1 : a.i - b.i; })
+    .forEach(function (x) {
+      var e = x.e;
+      if (!N_soTreino(e.day) || !N_ehTreino(e) || N_pts(e, regras) <= 0) { out.push(e); return; }
+      var tipo = e.who + '|' + e.day + '|' + (e.kind === 'treino' ? 'm' : 'e');
+      if (vistos[tipo]) { var c = {}; Object.keys(e).forEach(function (k) { c[k] = e[k]; }); c.rep = true; out.push(c); return; }
+      vistos[tipo] = true; out.push(e);
+      var seg = N_segunda(e.day), sem = e.who + '|' + seg, d = dias[sem] = dias[sem] || {};
+      if (d[e.day]) return;
+      d[e.day] = true;
+      if (Object.keys(d).length === N_META_SEMANA) out.push({ id: 'semana-' + e.who + '-' + seg, kind: 'semana', who: e.who, team: e.team, day: e.day, t: e.t, txt: 'fechou a semana perfeita' });
+    });
+  return out;
+}
+/* Dias da rodada em que a pessoa tem treino valendo. */
+function N_diasTreino(eventos, regras, who) {
+  var d = {};
+  eventos.forEach(function (e) { if (e.who === who && !e.excluido && N_ehTreino(e) && N_pts(e, regras) > 0) d[e.day] = true; });
+  return Object.keys(d).length;
+}
+
 /* Placar de uma rodada. eventos: lista com { day, team, ...lance }. */
 function N_placar(eventos, regras, segunda) {
   var fim = N_somaDias(segunda, 6), pts = { A: 0, B: 0 };
-  eventos.forEach(function (e) {
-    if (e.excluido || e.day < segunda || e.day > fim) return;
+  N_lances(eventos.filter(function (e) { return !e.excluido && e.day >= segunda && e.day <= fim; }), regras).forEach(function (e) {
     if (e.team === 'A' || e.team === 'B') pts[e.team] += N_pts(e, regras);
   });
   var g = N_gol(regras);
   return { pts: pts, A: Math.floor(pts.A / g), B: Math.floor(pts.B / g), gol: g };
 }
 
-if (typeof module !== 'undefined') module.exports = { N_PONTOS: N_PONTOS, N_LIMITES: N_LIMITES, N_habsLance: N_habsLance, N_oficial: N_oficial, N_HABITOS_PADRAO: N_HABITOS_PADRAO, N_HABITOS_CONTAM: N_HABITOS_CONTAM, N_regras: N_regras, N_gol: N_gol, N_habConta: N_habConta, N_calc: N_calc, N_pts: N_pts, N_dataObj: N_dataObj, N_iso: N_iso, N_somaDias: N_somaDias, N_diasEntre: N_diasEntre, N_segunda: N_segunda, N_rodada: N_rodada, N_placar: N_placar };
+if (typeof module !== 'undefined') module.exports = { N_PONTOS: N_PONTOS, N_LIMITES: N_LIMITES, N_habsLance: N_habsLance, N_oficial: N_oficial, N_HABITOS_PADRAO: N_HABITOS_PADRAO, N_HABITOS_CONTAM: N_HABITOS_CONTAM, N_regras: N_regras, N_gol: N_gol, N_habConta: N_habConta, N_calc: N_calc, N_pts: N_pts, N_dataObj: N_dataObj, N_iso: N_iso, N_somaDias: N_somaDias, N_diasEntre: N_diasEntre, N_segunda: N_segunda, N_rodada: N_rodada, N_placar: N_placar, N_lances: N_lances, N_diasTreino: N_diasTreino, N_soTreino: N_soTreino, N_ptsEsporte: N_ptsEsporte };

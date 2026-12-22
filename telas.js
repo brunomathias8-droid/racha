@@ -90,8 +90,8 @@ function scrHoje() {
   let treinoRow = '';
   if (w.type === 'musc' && W[k]) treinoRow = `<button class="row ${done ? 'done' : ''}" data-a="gotreino" data-v="${k}"><span class="tile">${ic('dumbbell')}</span>
       <span><span class="t">${done ? esc(W[k].name) + ' concluído' : esc(W[k].name + ' · ' + W[k].sub)}</span><span class="s">${RACHA_ON ? (done ? '+50 pts pro ' + esc(teamName(myTeam())) : `${W[k].ex.length} exercícios · vale +50 pts pro time`) : (done ? 'Treino pago' : `${W[k].ex.length} exercícios`)}</span></span><span class="chev">${ic(done ? 'tick' : 'chev', 18)}</span></button>`;
-  else if (w.type === 'run') treinoRow = `<button class="row ${ran ? 'done' : ''}" data-a="sheet" data-k="run"><span class="tile">${ic('shoe')}</span><span><span class="t">${ran ? 'Corrida registrada' : esc(w.title)}</span><span class="s">${ran ? (RACHA_ON ? '+35 pts pro time' : 'Treino pago') : esc(w.det || '') + (RACHA_ON ? ' · vale +35 pts' : '')}</span></span><span class="chev">${ic(ran ? 'tick' : 'chev', 18)}</span></button>`;
-  else if (w.type === 'sport') treinoRow = `<button class="row ${hd0.sport ? 'done' : ''}" data-a="sheet" data-k="sport" data-v="${esc(SPORTS.some(x => x.n === w.title) ? w.title : 'Outro')}"><span class="tile">${ic('ball')}</span><span><span class="t">${esc(w.title)}</span><span class="s">${hd0.sport ? 'Registrado' : (RACHA_ON ? 'Registre a duração · vale +35 pts' : 'Registre a duração')}</span></span><span class="chev">${ic('chev', 18)}</span></button>`;
+  else if (w.type === 'run') treinoRow = `<button class="row ${ran ? 'done' : ''}" data-a="sheet" data-k="run"><span class="tile">${ic('shoe')}</span><span><span class="t">${ran ? 'Corrida registrada' : esc(w.title)}</span><span class="s">${ran ? (RACHA_ON ? `+${N_ptsEsporte(S.day)} pts pro time` : 'Treino pago') : esc(w.det || '') + (RACHA_ON ? ` · vale +${N_ptsEsporte(S.day)} pts` : '')}</span></span><span class="chev">${ic(ran ? 'tick' : 'chev', 18)}</span></button>`;
+  else if (w.type === 'sport') treinoRow = `<button class="row ${hd0.sport ? 'done' : ''}" data-a="sheet" data-k="sport" data-v="${esc(SPORTS.some(x => x.n === w.title) ? w.title : 'Outro')}"><span class="tile">${ic('ball')}</span><span><span class="t">${esc(w.title)}</span><span class="s">${hd0.sport ? 'Registrado' : (RACHA_ON ? `Registre a duração · vale +${N_ptsEsporte(S.day)} pts` : 'Registre a duração')}</span></span><span class="chev">${ic('chev', 18)}</span></button>`;
   else if (!S.ana) treinoRow = `<button class="row" data-a="ana"><span class="tile">${ic('dumbbell')}</span><span><span class="t">Monte seu plano de treino</span><span class="s">6 perguntas e o coach sugere a semana</span></span><span class="chev">${ic('chev', 18)}</span></button>`;
   return `
   <section class="hello"><p class="eb">${capital(fmtData(S.day))}${RACHA_ON ? ` · rodada ${rodadaN()}` : ''}</p><h1 class="display">${head}</h1></section>
@@ -400,6 +400,7 @@ function timeline() {
     return { e, ep, goal: Math.floor(tA / G) > bA || Math.floor(tB / G) > bB, sc: `${Math.floor(tA / G)} × ${Math.floor(tB / G)}` }; });
 }
 function evChip(e) {
+  if (e.kind === 'semana') return '';
   if (e.kind === 'habitos') { if (!regras().photo) return ''; const n = (e.hp || []).length; return n ? `<span class="evc">${ic('camera', 12)} ${n} foto${n > 1 ? 's' : ''}</span>` : ''; }
   if (e.ev === 'foto') return e.foto || e.photo ? `<button class="evc" data-a="viewev" data-id="${esc(e.id)}">${ic('camera', 12)} Ver foto</button>` : `<span class="evc">${ic('camera', 12)} Foto</span>`;
   return regras().photo ? `<span class="evc bad">Sem evidência</span>` : '';
@@ -414,6 +415,7 @@ function rachaClassico() {
   <div class="grid2"><div class="stack" style="gap:5px">${bar(G - nA, G, 'var(--tA)')}<span class="tiny muted"><b class="num" style="color:var(--fg)">${teamPts('A')}</b> pts · faltam ${nA} pro gol</span></div>
   <div class="stack" style="gap:5px">${bar(G - nB, G, 'var(--tB)')}<span class="tiny muted"><b class="num" style="color:var(--fg)">${teamPts('B')}</b> pts · faltam ${nB} pro gol</span></div></div>
   <div class="teams"><div class="col">${col('A')}</div><div class="col">${col('B')}</div></div>
+  ${N_soTreino(hoje()) ? `<div class="note"><span><b>Semana perfeita:</b> ${diasSemana('u') >= N_META_SEMANA ? `você fechou os ${N_META_SEMANA} dias e garantiu +${N_BONUS_SEMANA} pts.` : `você treinou em ${diasSemana('u')} de ${N_META_SEMANA} dias. Quem chega a ${N_META_SEMANA} ganha +${N_BONUS_SEMANA} pts.`}</span></div>` : ''}
   <div class="between">${sec('Lance a lance')}${tl.length ? `<button class="btn ghost sm" data-a="narrate">${ic('play', 14)} Narrar</button>` : ''}</div>
   <div class="tl" id="tl">${tl.map(({ e, ep, goal, sc }, i) => { const cab = e.day !== dia ? `<p class="eb" style="margin:6px 0 0">${rotuloDia(e.day)}</p>` : ''; dia = e.day;
     return `${cab}<div class="ev ${goal ? 'goal' : ''} ${e.pending ? 'pend' : ''}" style="--i:${tl.length - 1 - i}"><span class="tm">${e.t}</span>${av(person(e.who), 28)}<span>${goal ? `<span class="goaltag">GOL ${sc}</span>` : ''}<b>${nomeDe(e.who)}</b> ${esc(e.txt)} ${evChip(e)}${e.var === 'aberto' ? ' <span class="evc var">VAR</span>' : e.var === 'anulado' ? ' <span class="evc bad">anulado</span>' : ''}</span><span class="pp ${ep ? '' : 'zero'}">+${ep}</span></div>`; }).join('') || '<div class="note"><span>Nenhum lance nesta rodada ainda. O primeiro treino abre o placar.</span></div>'}</div>
@@ -440,7 +442,7 @@ function rachaTemporada() {
   <p class="tiny muted">Soma das últimas ${rods.length} rodadas.</p></div>`;
 }
 function metricaDe(c, who) {
-  const evs = S.events.filter(e => e.who === who && e.day >= c.inicio && e.day <= c.fim);
+  const evs = N_lances(S.events, regras()).filter(e => e.who === who && e.day >= c.inicio && e.day <= c.fim);
   switch (c.metric) {
     case 'Dias de treino': return new Set(evs.filter(e => ['treino', 'esporte', 'corrida'].includes(e.kind) && effPts(e) > 0).map(e => e.day)).size;
     case 'Km corridos': return evs.filter(e => e.kind === 'corrida' && effPts(e) > 0).reduce((a, e) => a + (Number(e.km) || 0), 0);

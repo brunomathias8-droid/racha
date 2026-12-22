@@ -384,11 +384,13 @@ function effCalc(e) { return N_calc(e, regras(), evHabName(e)); }
 const effPts = e => effCalc(e).total;
 const semanaAtual = () => segunda(hoje());
 const rodadaN = (dia) => N_rodada(dia || hoje(), S.G ? S.G.inicio : hoje());
-const evRodada = (seg) => { seg = seg || semanaAtual(); const fim = somaDias(seg, 6); return S.events.filter(e => e.day >= seg && e.day <= fim); };
+const evRodada = (seg) => { seg = seg || semanaAtual(); const fim = somaDias(seg, 6); return N_lances(S.events.filter(e => e.day >= seg && e.day <= fim), regras()); };
 const ptsOf = (id, seg) => evRodada(seg).filter(e => e.who === id).reduce((a, e) => a + effPts(e), 0);
 const teamPts = (t, seg) => evRodada(seg).filter(e => e.team === t).reduce((a, e) => a + effPts(e), 0);
 function placarAtual(seg) { return N_placar(S.events.map(e => e), regras(), seg || semanaAtual()); }
 const score = () => placarAtual();
+/* Semana perfeita: dias com treino valendo na rodada atual. */
+const diasSemana = id => N_diasTreino(evRodada(), regras(), id);
 const habitsPending = () => S.habits.filter(h => !habDone(h));
 const temDieta = () => !!(S.goals && S.meals.length);
 
