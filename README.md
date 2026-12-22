@@ -45,7 +45,7 @@ Passo a passo para colocar no ar: [IMPLANTAR.md](IMPLANTAR.md).
 | Corrida ou qualquer outro esporte | 50 |
 | Semana perfeita: 5 dias com treino na rodada | 50 |
 
-Vale para lances a partir de 28/12/2026 (`N_SO_TREINO_DESDE` em `nucleo.js`). Conta 1 musculação e 1 corrida ou esporte por dia. O bônus é calculado a partir dos lances, não gravado: se o VAR anular um treino e a pessoa ficar abaixo de 5 dias, ele sai. Dieta e recorde pessoal não pontuam.
+Vale para lances a partir de 04/01/2027 (`N_SO_TREINO_DESDE` em `nucleo.js`), quando o ciclo recomeça na rodada 1. A foto ou o print do treino é obrigatório. Conta 1 musculação e 1 corrida ou esporte por dia. O bônus é calculado a partir dos lances, não gravado: se o VAR anular um treino e a pessoa ficar abaixo de 5 dias, ele sai. Dieta e recorde pessoal não pontuam.
 
 Antes dessa data: musculação 50, recorde pessoal 10 (até 3), corrida ou esporte 35, refeição no plano 5 (até 5 por dia), dia nos macros 25.
 
@@ -53,7 +53,7 @@ Hábitos não contam no placar (`N_HABITOS_CONTAM = false` em `nucleo.js`): são
 
 Quem calcula os pontos é o servidor, pela tabela acima (`N_oficial` em `nucleo.js`): o que o aparelho manda como pontuação é ignorado.
 
-Cada 100 pontos do time viram 1 gol (80 no modo competitivo, em que só vale lance com foto). A rodada vai de segunda a domingo.
+Cada 100 pontos do time viram 1 gol. Antes de 04/01/2027, o modo competitivo (só vale lance com foto) usava 80. A rodada vai de segunda a domingo.
 
 ## Resultados
 

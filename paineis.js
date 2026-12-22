@@ -80,7 +80,7 @@ SH.photo = s => {
 
 /* ---------- pontos, VAR e evidências ---------- */
 SH.pts = s => {
-  const m = mem(s.id), name = s.id === 'u' ? 'Você' : m.name, evs = evRodada().filter(e => e.who === s.id).sort((x, y) => (x.day + x.t).localeCompare(y.day + y.t)), tot = ptsOf(s.id), tp = teamPts(m.team) || 1, G = GOAL(), comp = regras().photo;
+  const m = mem(s.id), name = s.id === 'u' ? 'Você' : m.name, evs = evRodada().filter(e => e.who === s.id).sort((x, y) => (x.day + x.t).localeCompare(y.day + y.t)), tot = ptsOf(s.id), tp = teamPts(m.team) || 1, G = GOAL(), comp = regras().photo && !N_soTreino(hoje());
   const cats = {}; evs.forEach(e => effCalc(e).lines.forEach(([l, p]) => { if (!p) return; const k = l.replace(/ × \d+$/, ''); cats[k] = (cats[k] || 0) + p; }));
   const nVot = Math.max(1, S.members.length - 1);
   return `${head(`${esc(teamName(m.team))} · rodada ${rodadaN()}${comp ? ' · modo competitivo' : ''}`, `${esc(name)}: ${tot} pts`)}
@@ -266,35 +266,35 @@ function animFrame(now) {
 }
 function resumoSessao(k) { const ss = ensureSess(k);
   return { sets: ss.reduce((a, e) => a + e.sets.filter(x => x.done).length, 0), vol: ss.reduce((a, e) => a + e.sets.filter(x => x.done).reduce((b, x) => b + (x.kg || 0) * (x.reps || 0), 0), 0), prs: ss.reduce((a, e) => a + e.prs, 0) }; }
-SH.finish = s => { const k = S.active, w = W[k], r = resumoSessao(k), need = regras().photo && !s.photo;
+SH.finish = s => { const k = S.active, w = W[k], r = resumoSessao(k), need = exigeFoto() && !s.photo;
   s.min = s.min || W[k].min || 50;
   return `${head(esc(w.name + ' · ' + w.sub), 'Fechar o treino')}
   <div class="grid3 num"><div class="stat"><span class="eb">Séries</span><b>${r.sets}</b></div><div class="stat"><span class="eb">Volume</span><b>${fmt(r.vol)}</b><span class="tiny muted">kg</span></div><div class="stat"><span class="eb">PRs</span><b class="c-acc">${r.prs}</b></div></div>
   ${r.sets === 0 ? `<div class="note warn"><span>Nenhuma série marcada. Marque as séries feitas para o treino contar.</span></div>` : ''}
   <p class="eb">Duração</p><div class="chips">${[...new Set([30, 45, 60, 75, 90, s.min])].sort((a, b) => a - b).map(d => `<button class="chip ${s.min === d ? 'on' : ''}" data-a="fmin" data-v="${d}">${d} min</button>`).join('')}</div>
-  <label class="drop" for="wkphoto">${s.photo ? `<div class="ph-box"><img src="${s.photo}" alt="Foto do treino"></div><span class="small muted">Toque para trocar</span>` : `${ic('camera', 34, 1.5)}<span class="h3">Foto do treino</span><span class="small muted">${regras().photo ? 'Obrigatória: o grupo está no modo competitivo.' : (RACHA_ON ? 'Opcional. Vale como evidência e vai para a resenha.' : 'Opcional. Vale como evidência.')} Também serve o print do relógio${S.G && S.G.ia ? ': a gente lê a duração e as calorias' : ''}.</span>`}</label>
+  <label class="drop" for="wkphoto">${s.photo ? `<div class="ph-box"><img src="${s.photo}" alt="Foto do treino"></div><span class="small muted">Toque para trocar</span>` : `${ic('camera', 34, 1.5)}<span class="h3">Foto do treino</span><span class="small muted">${exigeFoto() ? 'Obrigatória para o treino contar.' : (RACHA_ON ? 'Opcional. Vale como evidência e vai para a resenha.' : 'Opcional. Vale como evidência.')} Também serve o print do relógio${S.G && S.G.ia ? ': a gente lê a duração e as calorias' : ''}.</span>`}</label>
   <input type="file" id="wkphoto" class="hidefile" accept="image/*" data-file="wk">
   ${notaPrint(s)}
   ${RACHA_ON ? `<div class="between"><span class="small">Postar na resenha</span><button class="tog ${s.post !== false ? 'on' : ''}" data-a="togpost" aria-label="Postar na resenha" aria-pressed="${s.post !== false}"></button></div>` : ''}
   <div class="note"><span>${RACHA_ON ? `Vale <b>+50 pts</b> pro ${esc(teamName(myTeam()))}${r.prs && !N_soTreino(S.day) ? ` e <b>+${Math.min(r.prs, 3) * 10}</b> pelos PRs` : ''}. ` : ''}XP: <b>+${120 + r.prs * 30}</b>.</span></div>
   <button class="btn block" data-a="finish" ${need || r.sets === 0 ? 'disabled' : ''}>${need ? 'Envie a foto para concluir' : 'Concluir treino'}</button>`; };
-SH.sport = s => { const sp = SPORTS.find(x => x.n === s.v) || SPORTS[5]; s.dur = s.dur || 60; s.pse = s.pse || 6; const need = regras().photo && !s.photo;
+SH.sport = s => { const sp = SPORTS.find(x => x.n === s.v) || SPORTS[5]; s.dur = s.dur || 60; s.pse = s.pse || 6; const need = exigeFoto() && !s.photo;
   return `${head('Registrar', sp.n)}<p class="eb">Duração</p><div class="chips">${[...new Set([30, 45, 60, 90, 120, s.dur])].sort((a, b) => a - b).map(d => `<button class="chip ${s.dur === d ? 'on' : ''}" data-a="sdur" data-v="${d}">${d} min</button>`).join('')}</div>
   <label class="eb" for="pse">Intensidade percebida · <span id="pseval">${s.pse}</span>/10</label><input type="range" id="pse" min="1" max="10" value="${s.pse}" data-i="pse">
   <div class="between tiny muted"><span>Leve</span><span>Moderado</span><span>Máximo</span></div>
-  <p class="eb">Evidência${regras().photo ? ' · obrigatória no modo competitivo' : ' · opcional'}</p>
+  <p class="eb">Evidência${exigeFoto() ? ' · obrigatória' : ' · opcional'}</p>
   <label class="drop" for="sportfile" style="padding:14px">${s.photo ? `<div class="ph-box"><img src="${s.photo}" alt="Foto do jogo"></div><span class="small muted">Toque para trocar</span>` : `${ic('camera', 26, 1.5)}<span class="small"><b>Foto na quadra ou print do relógio</b>${S.G && S.G.ia ? ' · a gente lê os números' : ''}</span>`}</label><input type="file" id="sportfile" class="hidefile" accept="image/*" data-file="sport">
   ${notaPrint(s)}
   <div class="note"><span>Vale <b>+${N_ptsEsporte(S.day)} pts</b> pro time e <b>+60 XP</b>. Sessões de 60 min ou mais sobem RES.</span></div>
   <button class="btn block" data-a="logsport" ${need ? 'disabled' : ''}>${need ? 'Envie a evidência para registrar' : 'Registrar'}</button>`; };
-SH.run = s => { const w = S.week[diaIdx(S.day)] || {}; s.rt = s.rt || (w.type === 'run' && w.rt) || 'Rodagem'; const need = regras().photo && !s.photo;
+SH.run = s => { const w = S.week[diaIdx(S.day)] || {}; s.rt = s.rt || (w.type === 'run' && w.rt) || 'Rodagem'; const need = exigeFoto() && !s.photo;
   const km = parseFloat(String(s.km || '').replace(',', '.')), sec = parseTempo(s.tempo), ok = km > 0 && sec > 0;
   return `${head('Corrida', 'Registrar corrida')}
   <p class="eb">Tipo</p><div class="chips">${RUNT.map(t => `<button class="chip ${s.rt === t ? 'on' : ''}" data-a="runrt" data-v="${t}">${t}</button>`).join('')}</div>
   <div class="grid2">${inp('runkm', 'Distância (km)', s.km || (w.type === 'run' && w.km) || '', 'inputmode="decimal" placeholder="Ex.: 8,2"')}${inp('runtempo', 'Tempo · só os números', s.tempo || '', 'inputmode="numeric" placeholder="4730 = 47:30" autocomplete="off"')}</div>
   ${inp('runfc', 'FC média (opcional)', s.fc || '', 'inputmode="numeric" placeholder="Ex.: 148"')}
   <p class="small muted" id="runpace">${ok ? `Pace: <b>${pace(sec / km)}/km</b>` : 'Preencha distância e tempo para ver o pace.'}</p>
-  <p class="eb">Evidência${regras().photo ? ' · obrigatória no modo competitivo' : ' · opcional'}</p>
+  <p class="eb">Evidência${exigeFoto() ? ' · obrigatória' : ' · opcional'}</p>
   <label class="drop" for="runfile" style="padding:14px">${s.photo ? `<div class="ph-box"><img src="${s.photo}" alt="Print da corrida"></div><span class="small muted">Toque para trocar</span>` : `${ic('watch', 26, 1.5)}<span class="small"><b>Print do relógio, do Strava ou do app Fitness</b>${S.G && S.G.ia ? ' · a gente lê os números' : ''}</span>`}</label><input type="file" id="runfile" class="hidefile" accept="image/*" data-file="run">
   ${notaPrint(s)}
   <div class="note"><span>Vale <b>+${N_ptsEsporte(S.day)} pts</b> pro time e <b>+60 XP</b>. O pace alimenta o RIT do seu card.</span></div>
@@ -323,8 +323,8 @@ function linkConvite() { const base = location.origin + location.pathname; retur
 SH.group = () => { const g = S.G || {}, R = regras(), adm = me().admin, dis = adm ? '' : 'disabled';
   return `${head(esc(nomeGrupo()), 'Regras do grupo')}
   ${adm ? '' : `<div class="note"><span>Só quem administra o grupo muda as regras. Você pode ver tudo aqui.</span></div>`}
-  <div class="between"><span><b>Modo competitivo</b><br><span class="small muted">Só pontua lance com evidência: foto enviada junto. Gol a cada 80 pts.</span></span><button class="tog ${R.photo ? 'on' : ''}" data-a="togcomp" aria-pressed="${R.photo}" aria-label="Modo competitivo" ${dis}></button></div>
-  ${R.photo ? `${N_HABITOS_CONTAM ? `<p class="eb">Hábitos que contam no placar</p>
+  ${N_soTreino(hoje()) ? '<div class="note"><span><b>Foto ou print obrigatório</b> em todo treino: foto na academia ou na quadra, ou print do relógio, do Strava ou do app Fitness. Gol a cada 100 pts.</span></div>' : `<div class="between"><span><b>Modo competitivo</b><br><span class="small muted">Só pontua lance com evidência: foto enviada junto. Gol a cada 80 pts.</span></span><button class="tog ${R.photo ? 'on' : ''}" data-a="togcomp" aria-pressed="${R.photo}" aria-label="Modo competitivo" ${dis}></button></div>`}
+  ${R.photo || N_soTreino(hoje()) ? `${N_HABITOS_CONTAM ? `<p class="eb">Hábitos que contam no placar</p>
   <p class="small muted">O grupo escolhe. Hábito fora da lista continua valendo para a sequência pessoal e para o HAB, só não soma pontos para o time.</p>
   <div class="stack">${[...HAB_PADRAO.map(h => [h.id, h.name, h.ic]), ['outros', 'Hábitos criados por cada um', 'star']].map(([id, n, i]) => `<div class="between"><span class="hrow" style="gap:10px;flex-wrap:nowrap;min-width:0"><span class="tile" style="width:36px;height:36px">${ic(i, 16)}</span><span style="min-width:0"><b class="small">${esc(n)}</b><br><span class="tiny muted">Prova: foto</span></span></span><button class="tog ${N_habConta(R, id) ? 'on' : ''}" data-a="toghab" data-v="${id}" aria-pressed="${N_habConta(R, id)}" aria-label="Contar ${esc(n)} no placar" ${dis}></button></div>`).join('')}</div>` : ''}
   <div class="note">${ic('whistle', 18)}<span><b>Chamar o VAR:</b> qualquer pessoa pode contestar um lance da rodada, pela memória de cálculo de cada jogador. O grupo vota em até 24 h.</span></div>` : ''}
@@ -349,8 +349,8 @@ SH.rules = () => `${head('Clássico', 'Como os pontos viram gols')}
   ${N_soTreino(hoje()) ? `<p><b>Limite por dia:</b> conta 1 musculação e 1 corrida ou esporte. O que passar disso fica no seu histórico, sem pontos.</p>
   <p><b>Semana perfeita:</b> treinar em ${N_META_SEMANA} dias da rodada, com qualquer esporte. Dois treinos no mesmo dia contam como um dia.</p>
   <p><b>Dieta não conta no placar.</b> Continua valendo para o seu acompanhamento, o XP e o NUT do card.</p>`
-  : `<p><b>Muda na segunda, ${fmtCurta(N_SO_TREINO_DESDE)}:</b> só treino pontua. Musculação, corrida e qualquer esporte valem ${N_PTS_TREINO} (1 musculação e 1 corrida ou esporte por dia), e quem treinar em ${N_META_SEMANA} dias da rodada ganha +${N_BONUS_SEMANA} de semana perfeita. Dieta e recorde pessoal deixam de somar pontos.</p>`}
-  <p><b>Modo competitivo:</b> só pontua lance com evidência (foto enviada junto).${N_HABITOS_CONTAM ? ' Hábitos só contam se o grupo escolher e houver foto.' : ''} O gol cai para 80 pontos.</p>${N_HABITOS_CONTAM ? '' : '<p><b>Hábitos não contam no placar.</b> Continuam valendo para a sua sequência, o XP e o HAB do card.</p>'}
+  : `<p><b>Novo ciclo na segunda, ${fmtCurta(N_SO_TREINO_DESDE)}:</b> só treino pontua. Musculação, corrida e qualquer esporte valem ${N_PTS_TREINO} (1 musculação e 1 corrida ou esporte por dia), e quem treinar em ${N_META_SEMANA} dias da rodada ganha +${N_BONUS_SEMANA} de semana perfeita. Foto ou print do treino passa a ser obrigatório. Dieta e recorde pessoal deixam de somar pontos. As rodadas recomeçam do 1.</p>`}
+  ${N_soTreino(hoje()) ? '<p><b>Foto ou print obrigatório:</b> todo treino precisa de uma foto ou do print do relógio, do Strava ou do app Fitness.</p>' : `<p><b>Modo competitivo:</b> só pontua lance com evidência (foto enviada junto).${N_HABITOS_CONTAM ? ' Hábitos só contam se o grupo escolher e houver foto.' : ''} O gol cai para 80 pontos.</p>`}${N_HABITOS_CONTAM ? '' : '<p><b>Hábitos não contam no placar.</b> Continuam valendo para a sua sequência, o XP e o HAB do card.</p>'}
   <p><b>VAR:</b> qualquer jogador contesta um lance da rodada; se mais da metade do grupo votar para anular, os pontos saem.</p>
   <p><b>Atributos medem evolução.</b> Um iniciante que treina toda semana sobe tão rápido quanto um veterano.</p>
   <p><b>Sem punição pesada:</b> perder um dia não zera nada. Cartões verdes protegem sua sequência.</p></div>`;
@@ -380,7 +380,7 @@ SH.pin = s => `${head('Perfil', 'Trocar PIN')}${inp('pinatual', 'PIN atual', '',
   ${s.erro ? `<div class="note warn"><span>${esc(s.erro)}</span></div>` : ''}<button class="btn block" data-a="pinok">Trocar</button>`;
 SH.conn = () => `${head('Integrações', 'Relógio e apps')}
   <div class="note"><span><b>Ainda não há ligação direta</b> com Garmin, Apple Watch ou Strava. Para isso o Tá Pago precisa virar app de loja (a ligação com o Apple Saúde só existe em app nativo).</span></div>
-  <p class="small">Enquanto isso: registre a corrida ou o esporte e anexe o <b>print do relógio</b>. No modo competitivo, o print vale como evidência.</p>`;
+  <p class="small">Enquanto isso: registre a corrida ou o esporte e anexe o <b>print do relógio</b>, que vale como comprovação.</p>`;
 SH.notif = () => `${head('Notificações', 'Poucas e certeiras')}${typeof secaoPush === 'function' ? secaoPush() : ''}
   <div class="note"><span>Avisos programados saem no máximo uma vez por dia cada. Entre 23h e 7h nada é enviado.</span></div>`;
 SH.instalar = () => `${head('Instalar', 'Tá Pago na tela de início')}

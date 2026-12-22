@@ -376,7 +376,9 @@ const mem = id => S.members.find(m => m.id === id) || { id, name: 'Ex-jogador', 
 const regras = () => (S.G && S.G.regras) || { photo: false, hab: {} };
 /* Nome do grupo (aba Config da planilha). Grupos que ficaram com o nome padrão antigo mostram o nome do app. */
 const nomeGrupo = () => { const n = String((S.G || {}).nome || '').trim(); return !n || n.toLowerCase() === 'racha' ? 'Tá Pago' : n; };
-const GOAL = () => N_gol(regras());
+const GOAL = () => N_gol(regras(), hoje());
+const exigeFoto = dia => N_exigeFoto(regras(), dia || S.day);
+const inicioCiclo = () => N_inicioCiclo(S.G ? S.G.inicio : segunda(hoje()), hoje());
 const teamName = t => (S.G && S.G.times[t] ? S.G.times[t].nome : 'Time ' + t);
 const teamShort = t => (S.G && S.G.times[t] ? S.G.times[t].sigla : t);
 const myTeam = () => (S.members.find(m => m.id === 'u') || { team: 'A' }).team;
@@ -385,7 +387,7 @@ const evHabName = e => id => (e.hn && e.hn[id]) || habName(id);
 function effCalc(e) { return N_calc(e, regras(), evHabName(e)); }
 const effPts = e => effCalc(e).total;
 const semanaAtual = () => segunda(hoje());
-const rodadaN = (dia) => N_rodada(dia || hoje(), S.G ? S.G.inicio : hoje());
+const rodadaN = (dia) => N_rodada(dia || hoje(), inicioCiclo());
 const evRodada = (seg) => { seg = seg || semanaAtual(); const fim = somaDias(seg, 6); return N_lances(S.events.filter(e => e.day >= seg && e.day <= fim), regras()); };
 const ptsOf = (id, seg) => evRodada(seg).filter(e => e.who === id).reduce((a, e) => a + effPts(e), 0);
 const teamPts = (t, seg) => evRodada(seg).filter(e => e.team === t).reduce((a, e) => a + effPts(e), 0);

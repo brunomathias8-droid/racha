@@ -360,7 +360,7 @@ const tempoFmt = s => { s = Math.round(s); const h = Math.floor(s / 3600), m = M
 function treinoOutros() {
   return `<div><p class="eb">Outros esportes</p><p class="h1">Jogou, registrou, pontuou.</p></div>
   <div class="grid3">${SPORTS.map(s => `<button class="panel center" data-a="sheet" data-k="sport" data-v="${s.n}" style="padding:16px 8px"><span class="tile">${ic(s.ic, 22)}</span><span class="small" style="font-weight:700">${s.n}</span></button>`).join('')}</div>
-  <p class="small muted">Registre duração e intensidade. No modo competitivo, a foto na quadra ou o print do relógio é a evidência.</p>
+  <p class="small muted">Registre duração e intensidade. A foto na quadra ou o print do relógio é a evidência.</p>
   ${S.sportsLog.length ? sec('Recentes') : ''}
   <div class="stack">${S.sportsLog.slice(0, 15).map(l => `<div class="row" style="cursor:default"><span class="tile">${ic((SPORTS.find(s => s.n === l.sport) || SPORTS[5]).ic)}</span><span><span class="t">${esc(l.sport)}</span><span class="s">${l.dur} min · intensidade ${l.pse}/10</span></span><span class="tiny muted">${l.day ? rotuloDia(l.day) : ''}</span></div>`).join('')}</div>`;
 }
@@ -402,7 +402,7 @@ function evChip(e) {
   if (e.kind === 'semana') return '';
   if (e.kind === 'habitos') { if (!regras().photo) return ''; const n = (e.hp || []).length; return n ? `<span class="evc">${ic('camera', 12)} ${n} foto${n > 1 ? 's' : ''}</span>` : ''; }
   if (e.ev === 'foto') return e.foto || e.photo ? `<button class="evc" data-a="viewev" data-id="${esc(e.id)}">${ic('camera', 12)} Ver foto</button>` : `<span class="evc">${ic('camera', 12)} Foto</span>`;
-  return regras().photo ? `<span class="evc bad">Sem evidência</span>` : '';
+  return exigeFoto(e.day) ? `<span class="evc bad">Sem evidência</span>` : '';
 }
 function rachaClassico() {
   if (S.members.length < 2) return `${board(false)}<div class="panel soft"><p class="h3">Chame a galera.</p><p class="small muted">O clássico começa quando tiver gente nos dois times. Mande o convite pelo WhatsApp.</p><button class="btn" data-a="convidar">Convidar amigos</button></div>`;
@@ -421,7 +421,7 @@ function rachaClassico() {
   <button class="btn ghost block" data-a="sheet" data-k="rules">Como os pontos viram gols</button>`;
 }
 function rachaTemporada() {
-  const atual = semanaAtual(), ini = segunda(S.G ? S.G.inicio : atual), rods = [];
+  const atual = semanaAtual(), ini = segunda(inicioCiclo()), rods = [];
   for (let s = atual, n = 0; s >= ini && n < 10; s = somaDias(s, -7), n++) rods.push(s);
   const res = rods.map(s => ({ s, p: placarAtual(s), r: rodadaN(s) }));
   const fechadas = res.filter(x => x.s < atual), vit = { A: 0, B: 0, E: 0 };
