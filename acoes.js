@@ -6,9 +6,9 @@ const VERSAO_APP = '1.0.0';
 /* ============ render ============ */
 function renderTop() {
   const t = $('#top'); if (!t) return;
-  if (!S.sessao) { t.innerHTML = `<p class="brand">RA<b>CHA</b></p>`; return; }
+  if (!S.sessao) { t.innerHTML = `<p class="brand">Tá <b>Pago</b></p>`; return; }
   const env = S.fila.length, off = !navigator.onLine;
-  t.innerHTML = `<p class="brand">RA<b>CHA</b></p>${off || env ? `<span class="chip ${off ? '' : 'acc'}" style="padding:3px 8px;font-size:11px" title="${env} envio(s) na fila">${off ? 'sem internet' : 'enviando ' + env}</span>` : ''}<span class="sp"></span>
+  t.innerHTML = `<p class="brand">Tá <b>Pago</b></p>${off || env ? `<span class="chip ${off ? '' : 'acc'}" style="padding:3px 8px;font-size:11px" title="${env} envio(s) na fila">${off ? 'sem internet' : 'enviando ' + env}</span>` : ''}<span class="sp"></span>
     <button class="ib" data-a="sheet" data-k="look" aria-label="Aparência">${ic('palette')}</button>
     <button class="ib" data-a="sheet" data-k="notif" aria-label="Notificações">${ic('bell')}${lsGet('pushToken') ? '' : '<span class="dot"></span>'}</button>
     <button class="ib me" data-a="sheet" data-k="profile" aria-label="Perfil">${av(me(), 44)}</button>`;
@@ -17,7 +17,7 @@ function renderNav() {
   const n = $('#nav');
   if (!S.sessao) { n.innerHTML = ''; n.hidden = true; return; }
   n.hidden = false;
-  const T = [['hoje', 'Hoje', 'sun'], ['dieta', 'Dieta', 'bowl'], ['treino', 'Treino', 'dumbbell'], ['habitos', 'Hábitos', 'check'], ['racha', 'Racha', 'shield']].filter(([k]) => SCR[k]);
+  const T = [['hoje', 'Hoje', 'sun'], ['dieta', 'Dieta', 'bowl'], ['treino', 'Treino', 'dumbbell'], ['habitos', 'Hábitos', 'check'], ['racha', 'Disputa', 'shield']].filter(([k]) => SCR[k]);
   n.innerHTML = T.map(([k, l, i]) => `<button class="${S.tab === k ? 'on' : ''}" data-a="tab" data-v="${k}" aria-current="${S.tab === k ? 'page' : 'false'}">${ic(i, 20)}${l}</button>`).join('');
 }
 const SCR = { hoje: scrHoje, dieta: scrDieta, treino: scrTreino, habitos: scrHabitos, racha: scrRacha };
@@ -92,7 +92,7 @@ async function enviarLogin() {
     await entrarCom(r);
     S.login = null; S.tab = 'hoje'; history.replaceState(null, '', location.pathname);
     render(false); baixarFotosCards(); carregarReceitas();
-    if (novo) toast(`Bem-vindo ao ${(S.G || {}).nome || 'racha'}. Você está no ${teamName(myTeam())}.`, 4000);
+    if (novo) toast(`Bem-vindo ao ${nomeGrupo()}. Você está no ${teamName(myTeam())}.`, 4000);
   } catch (e) { L.ocupado = false; L.erro = e.message; render(); }
 }
 
@@ -383,8 +383,8 @@ const A = {
     arr.forEach((x, i) => { x.m.team = pat[i % 4]; times[x.m.realId] = x.m.team; }); const avg = t => { const l = arr.filter(x => x.m.team === t); return l.reduce((a, x) => a + x.o, 0) / (l.length || 1); };
     enfileirar('sortear', { times }); toast(`Times sorteados · OVR médio ${fmt(avg('A'), 1)} × ${fmt(avg('B'), 1)}`); closeSheet(); render(); },
   novoconvite: () => { enfileirar('grupo', { novoConvite: true }); toast('Gerando código novo… o antigo deixa de valer.'); },
-  convidar: async () => { const txt = `Bora pro ${(S.G || {}).nome || 'racha'}? Treino valendo gol. Abre no celular: ${linkConvite()} (código ${S.G.convite})`;
-    try { if (navigator.share) { await navigator.share({ title: 'RACHA', text: txt }); return; } } catch (e) { return; }
+  convidar: async () => { const txt = `Bora pro ${nomeGrupo()}? Treino valendo gol. Abre no celular: ${linkConvite()} (código ${S.G.convite})`;
+    try { if (navigator.share) { await navigator.share({ title: 'Tá Pago', text: txt }); return; } } catch (e) { return; }
     try { await navigator.clipboard.writeText(txt); toast('Convite copiado. Cole no WhatsApp do grupo.'); } catch (e) { prompt('Copie o convite:', txt); } },
   challenge: d => openSheet({ k: 'newch', vs: d.id }),
   chvs: d => { S.sheet.vs = d.v; renderSheet(); }, chm: d => { S.sheet.metric = d.v; renderSheet(); }, chd: d => { S.sheet.dias = +d.v; renderSheet(); },

@@ -84,7 +84,7 @@ function scrHoje() {
   else if (w.type === 'musc') head = S.theme === 'c' ? `Dia de ${esc((w.title.split(' · ')[1] || 'treino').toLowerCase())}, <span class="mark">${nome}.</span>` : `Bora, ${nome}. Hoje é <span class="mark">${esc((w.title.split(' · ')[1] || 'treino').toLowerCase())}.</span>`;
   else if (w.type === 'run') head = `Hoje tem corrida, <span class="mark">${nome}.</span>`;
   else if (w.type === 'sport') head = `Hoje é dia de <span class="mark">${esc(w.title.toLowerCase())}.</span>`;
-  else head = S.ana ? `Dia de descanso. <span class="mark">Recupera, ${nome}.</span>` : `Bem-vindo ao racha, <span class="mark">${nome}.</span>`;
+  else head = S.ana ? `Dia de descanso. <span class="mark">Recupera, ${nome}.</span>` : `Bem-vindo ao Tá Pago, <span class="mark">${nome}.</span>`;
   const ps = passos(), pend = ps.filter(p => !p[1]);
   const r = rem(), bp = temDieta() ? bestPick() : null, prox = S.meals.find(m => !m.done);
   let treinoRow = '';
@@ -386,10 +386,9 @@ function scrHabitos() {
   <div class="qa"><button class="btn ghost" style="flex:1" data-a="sheet" data-k="newhabit">${ic('plus', 16)} Novo hábito</button><button class="btn ghost" data-a="edithab">${S.editHab ? 'Pronto' : ic('edit', 16) + ' Editar'}</button></div>`;
 }
 
-/* ============ RACHA ============ */
+/* ============ DISPUTA (chave interna: racha) ============ */
 function scrRacha() {
-  const g = S.G || { nome: 'Racha' };
-  return `<div class="between"><div><p class="eb">Grupo · ${S.members.length} jogador${S.members.length === 1 ? '' : 'es'}</p><p class="h1">${esc(g.nome)}</p></div><button class="ib" data-a="sheet" data-k="group" aria-label="Regras do grupo">${ic('gear')}</button></div>
+    return `<div class="between"><div><p class="eb">Grupo · ${S.members.length} jogador${S.members.length === 1 ? '' : 'es'}</p><p class="h1">${esc(nomeGrupo())}</p></div><button class="ib" data-a="sheet" data-k="group" aria-label="Regras do grupo">${ic('gear')}</button></div>
   ${seg('rv', [['classico', 'Clássico'], ['liga', 'Liga'], ['mano', 'Mano a mano'], ['resenha', 'Resenha']])}
   ${({ classico: rachaClassico, liga: rachaTemporada, mano: rachaMano, resenha: rachaResenha })[S.rv]()}`;
 }
@@ -453,18 +452,20 @@ function metricaDe(c, who) {
   }
   return 0;
 }
+/* A planilha guarda a métrica com o nome antigo; só o texto na tela muda. */
+const rotuloMetrica = m => m === 'Pontos no racha' ? 'Pontos na disputa' : m;
 const unidadeDe = m => ({ 'Km corridos': 'km', 'Volume levantado': 't', 'Pontos no racha': 'pts' }[m] || 'dias');
 function rachaMano() {
   const meus = S.challenges.filter(c => c.de === S.eu || c.para === S.eu), outros = S.challenges.filter(c => c.status === 'ativo' && c.de !== S.eu && c.para !== S.eu);
   const h = hoje();
   const card = c => { const euDe = c.de === S.eu, outroId = uid(euDe ? c.para : c.de), o = person(outroId), u = me();
-    if (c.status === 'pendente') return `<div class="panel"><div class="between"><span class="eb">${esc(c.metric)} · ${c.dias} dias</span><span class="chip">${euDe ? 'aguardando' : 'novo desafio'}</span></div>
+    if (c.status === 'pendente') return `<div class="panel"><div class="between"><span class="eb">${esc(rotuloMetrica(c.metric))} · ${c.dias} dias</span><span class="chip">${euDe ? 'aguardando' : 'novo desafio'}</span></div>
       <div class="hrow">${av(o, 40)}<p class="small" style="flex:1">${euDe ? `Você desafiou <b>${esc(o.name)}</b>.` : `<b>${esc(o.name)}</b> te desafiou.`} Aposta: ${esc(c.bet)}</p></div>
       <div class="qa">${euDe ? `<button class="btn ghost sm" data-a="chcancel" data-id="${c.id}">Cancelar</button>` : `<button class="btn sm" data-a="chresp" data-id="${c.id}" data-v="1">Topo</button><button class="btn ghost sm" data-a="chresp" data-id="${c.id}" data-v="0">Agora não</button>`}</div></div>`;
-    if (c.status === 'recusado') return `<div class="panel"><p class="small muted">${euDe ? `${esc(o.name)} recusou seu desafio de ${esc(c.metric.toLowerCase())}.` : `Você recusou o desafio de ${esc(o.name)}.`}</p></div>`;
+    if (c.status === 'recusado') return `<div class="panel"><p class="small muted">${euDe ? `${esc(o.name)} recusou seu desafio de ${esc(rotuloMetrica(c.metric).toLowerCase())}.` : `Você recusou o desafio de ${esc(o.name)}.`}</p></div>`;
     const a = metricaDe(c, 'u'), b = metricaDe(c, outroId), fim = h > c.fim, dec = c.metric === 'Km corridos' || c.metric === 'Volume levantado' ? 1 : 0, faltam = N_diasEntre(h, c.fim) + 1;
     const lead = a > b ? (fim ? 'Você venceu' : 'Você na frente') : a < b ? (fim ? `${esc(o.name)} venceu` : `${esc(o.name)} na frente`) : fim ? 'Empate' : 'Empatado';
-    return `<div class="panel"><div class="between"><span class="eb">${esc(c.metric)} (${unidadeDe(c.metric)}) · ${fim ? 'encerrado em ' + fmtCurta(c.fim) : faltam === 1 ? 'último dia' : faltam + ' dias'}</span><span class="chip ${a >= b ? 'good' : ''}">${lead}</span></div>
+    return `<div class="panel"><div class="between"><span class="eb">${esc(rotuloMetrica(c.metric))} (${unidadeDe(c.metric)}) · ${fim ? 'encerrado em ' + fmtCurta(c.fim) : faltam === 1 ? 'último dia' : faltam + ' dias'}</span><span class="chip ${a >= b ? 'good' : ''}">${lead}</span></div>
     <div class="between"><div class="hrow">${av(u, 44)}<div><p class="h3">Você</p><p class="big" style="font-size:30px">${fmt(a, dec)}</p></div></div><span class="eb">vs</span>
     <div class="hrow" style="flex-direction:row-reverse;text-align:right">${av(o, 44)}<div><p class="h3">${esc(o.name)}</p><p class="big" style="font-size:30px">${fmt(b, dec)}</p></div></div></div>
     ${bar(a, (a + b) || 1, 'var(--accent)')}<p class="small muted">Aposta: ${esc(c.bet)}</p></div>`; };
@@ -473,7 +474,7 @@ function rachaMano() {
   <div class="stack">${L.map(card).join('') || '<div class="note"><span>Nenhum desafio ainda.</span></div>'}</div>
   <button class="btn block" data-a="sheet" data-k="newch" ${S.members.length < 2 ? 'disabled' : ''}>Novo desafio</button>
   ${outros.length ? `${sec('Rolando no grupo')}<div class="stack">${outros.map(c => { const a = uid(c.de), b = uid(c.para), va = metricaDe(c, a), vb = metricaDe(c, b);
-    return `<div class="row" style="cursor:default">${av(person(a), 32)}<span><span class="t">${nomeDe(a)} ${fmt(va, 0)} × ${fmt(vb, 0)} ${nomeDe(b)}</span><span class="s">${esc(c.metric)} · até ${fmtCurta(c.fim)}</span></span>${av(person(b), 32)}</div>`; }).join('')}</div>` : ''}`;
+    return `<div class="row" style="cursor:default">${av(person(a), 32)}<span><span class="t">${nomeDe(a)} ${fmt(va, 0)} × ${fmt(vb, 0)} ${nomeDe(b)}</span><span class="s">${esc(rotuloMetrica(c.metric))} · até ${fmtCurta(c.fim)}</span></span>${av(person(b), 32)}</div>`; }).join('')}</div>` : ''}`;
 }
 function quando(ts) { const d = new Date(ts), dia = N_iso(d); return `${rotuloDia(dia)} · ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; }
 function rachaResenha() {

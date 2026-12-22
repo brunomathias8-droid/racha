@@ -62,7 +62,7 @@ function pushApi_(acao, sessao, req) {
   if (acao === 'preferenciasPush') return { tipos: comLock_(function () { return pushGravar_(tok, sessao.pessoa, null, req.tipos); }) };
   if (acao === 'removerPush') { comLock_(function () { pushDesativar_(tok, 'removido no aparelho'); }); return { ok: true }; }
   if (acao === 'testarPush') {
-    var r = pushEnviar_(tok, { titulo: 'RACHA · teste', corpo: 'As notificações estão funcionando neste aparelho.', url: '#hoje', tag: 'teste' });
+    var r = pushEnviar_(tok, { titulo: 'Tá Pago · teste', corpo: 'As notificações estão funcionando neste aparelho.', url: '#hoje', tag: 'teste' });
     if (!r.ok) throw apiErro_('O Firebase recusou o envio: ' + r.erro, 'EXTERNO');
     return { ok: true };
   }
@@ -108,7 +108,7 @@ function pushEnviar_(tok, msg) {
       method: 'post', contentType: 'application/json', muteHttpExceptions: true,
       headers: { Authorization: 'Bearer ' + pushAcesso_(sa) },
       payload: JSON.stringify({ message: { token: tok,
-        data: { titulo: String(msg.titulo || 'RACHA'), corpo: String(msg.corpo || ''), url: String(msg.url || '#hoje'), tag: String(msg.tag || '') },
+        data: { titulo: String(msg.titulo || 'Tá Pago'), corpo: String(msg.corpo || ''), url: String(msg.url || '#hoje'), tag: String(msg.tag || '') },
         webpush: { headers: { Urgency: 'high', TTL: '43200' } } } })
     });
     var code = r.getResponseCode();
@@ -201,7 +201,7 @@ function ativarAvisos() {
 /** Para testar no editor: manda um aviso a todos os aparelhos ativos. */
 function testarAvisos() {
   var ok = 0;
-  ler_('Push').forEach(function (r) { if (r.Ativo === 'sim' && pushEnviar_(r.Token, { titulo: 'RACHA · teste', corpo: 'Aviso de teste enviado pelo editor.', url: '#hoje', tag: 'teste' }).ok) ok++; });
+  ler_('Push').forEach(function (r) { if (r.Ativo === 'sim' && pushEnviar_(r.Token, { titulo: 'Tá Pago · teste', corpo: 'Aviso de teste enviado pelo editor.', url: '#hoje', tag: 'teste' }).ok) ok++; });
   Logger.log('Avisos enviados: ' + ok);
   return ok;
 }

@@ -321,7 +321,7 @@ SH.newhabit = s => { s.ic = s.ic || 'star'; s.type = s.type || 'check'; s.target
 /* ---------- grupo ---------- */
 function linkConvite() { const base = location.origin + location.pathname; return `${base}#convite=${encodeURIComponent((S.G && S.G.convite) || '')}${CFG.api ? '' : '&api=' + encodeURIComponent(apiUrl())}`; }
 SH.group = () => { const g = S.G || {}, R = regras(), adm = me().admin, dis = adm ? '' : 'disabled';
-  return `${head(esc(g.nome || 'Racha'), 'Regras do grupo')}
+  return `${head(esc(nomeGrupo()), 'Regras do grupo')}
   ${adm ? '' : `<div class="note"><span>Só quem administra o grupo muda as regras. Você pode ver tudo aqui.</span></div>`}
   <div class="between"><span><b>Modo competitivo</b><br><span class="small muted">Só pontua lance com evidência: foto enviada junto. Gol a cada 80 pts.</span></span><button class="tog ${R.photo ? 'on' : ''}" data-a="togcomp" aria-pressed="${R.photo}" aria-label="Modo competitivo" ${dis}></button></div>
   ${R.photo ? `${N_HABITOS_CONTAM ? `<p class="eb">Hábitos que contam no placar</p>
@@ -356,7 +356,7 @@ SH.rules = () => `${head('Clássico', 'Como os pontos viram gols')}
   <p><b>Sem punição pesada:</b> perder um dia não zera nada. Cartões verdes protegem sua sequência.</p></div>`;
 SH.newch = s => { const outros = S.members.filter(m => m.id !== 'u'); s.vs = s.vs || (outros[0] || {}).id; s.metric = s.metric || 'Dias de treino'; s.dias = s.dias || 7;
   return `${head('Mano a mano', 'Novo desafio')}<p class="eb">Contra quem</p><div class="chips">${outros.map(m => `<button class="chip ${s.vs === m.id ? 'on' : ''}" data-a="chvs" data-v="${m.id}">${esc(m.name)}</button>`).join('')}</div>
-  <p class="eb">Métrica</p><div class="chips">${['Dias de treino', 'Km corridos', 'Pontos no racha', ...(N_HABITOS_CONTAM ? ['Dias perfeitos de hábitos'] : []), 'Volume levantado'].map(x => `<button class="chip ${s.metric === x ? 'on' : ''}" data-a="chm" data-v="${x}">${x}</button>`).join('')}</div>
+  <p class="eb">Métrica</p><div class="chips">${['Dias de treino', 'Km corridos', 'Pontos no racha', ...(N_HABITOS_CONTAM ? ['Dias perfeitos de hábitos'] : []), 'Volume levantado'].map(x => `<button class="chip ${s.metric === x ? 'on' : ''}" data-a="chm" data-v="${x}">${rotuloMetrica(x)}</button>`).join('')}</div>
   <p class="eb">Duração</p><div class="chips">${[[7, '1 semana'], [14, '2 semanas'], [30, '1 mês']].map(([v, l]) => `<button class="chip ${s.dias === v ? 'on' : ''}" data-a="chd" data-v="${v}">${l}</button>`).join('')}</div>
   <label class="eb" for="bet">Aposta</label><input id="bet" class="in" placeholder="Ex.: quem perder paga o açaí" value="${esc(s.bet || '')}" data-i="bet" maxlength="120">
   <p class="tiny muted">Começa quando a pessoa aceitar. Os números saem dos lances de cada um.</p><button class="btn block" data-a="createch">Lançar desafio</button>`; };
@@ -373,21 +373,21 @@ SH.profile = () => { const u = me();
     <button class="row" data-a="sheet" data-k="conn"><span class="tile">${ic('watch')}</span><span><span class="t">Relógio e apps</span><span class="s">Garmin, Apple Watch e Strava</span></span><span class="chev">${ic('chev', 18)}</span></button>
     <button class="row" data-a="ana"><span class="tile">${ic('check')}</span><span><span class="t">${S.ana ? 'Refazer anamnese' : 'Anamnese'}</span><span class="s">Objetivos, disponibilidade e saúde</span></span><span class="chev">${ic('chev', 18)}</span></button>
     <button class="row" data-a="sheet" data-k="pin"><span class="tile">${ic('shield')}</span><span><span class="t">Trocar PIN</span><span class="s">Seu código de entrada</span></span><span class="chev">${ic('chev', 18)}</span></button>
-    <button class="row" data-a="sheet" data-k="about"><span class="tile">${ic('star')}</span><span><span class="t">Sobre o RACHA</span><span class="s">Versão, dados e o que vem a seguir</span></span><span class="chev">${ic('chev', 18)}</span></button>
+    <button class="row" data-a="sheet" data-k="about"><span class="tile">${ic('star')}</span><span><span class="t">Sobre o Tá Pago</span><span class="s">Versão, dados e o que vem a seguir</span></span><span class="chev">${ic('chev', 18)}</span></button>
     <button class="row" data-a="sair"><span class="tile">${ic('back')}</span><span><span class="t">Sair deste aparelho</span><span class="s">Seus dados continuam salvos no grupo</span></span><span></span></button>
   </div>`; };
 SH.pin = s => `${head('Perfil', 'Trocar PIN')}${inp('pinatual', 'PIN atual', '', 'type="password" inputmode="numeric" autocomplete="current-password"')}${inp('pinnovo', 'PIN novo (4 a 8 números)', '', 'type="password" inputmode="numeric" autocomplete="new-password"')}
   ${s.erro ? `<div class="note warn"><span>${esc(s.erro)}</span></div>` : ''}<button class="btn block" data-a="pinok">Trocar</button>`;
 SH.conn = () => `${head('Integrações', 'Relógio e apps')}
-  <div class="note"><span><b>Ainda não há ligação direta</b> com Garmin, Apple Watch ou Strava. Para isso o RACHA precisa virar app de loja (a ligação com o Apple Saúde só existe em app nativo).</span></div>
+  <div class="note"><span><b>Ainda não há ligação direta</b> com Garmin, Apple Watch ou Strava. Para isso o Tá Pago precisa virar app de loja (a ligação com o Apple Saúde só existe em app nativo).</span></div>
   <p class="small">Enquanto isso: registre a corrida ou o esporte e anexe o <b>print do relógio</b>. No modo competitivo, o print vale como evidência.</p>`;
 SH.notif = () => `${head('Notificações', 'Poucas e certeiras')}${typeof secaoPush === 'function' ? secaoPush() : ''}
   <div class="note"><span>Avisos programados saem no máximo uma vez por dia cada. Entre 23h e 7h nada é enviado.</span></div>`;
-SH.instalar = () => `${head('Instalar', 'RACHA na tela de início')}
-  ${IOS ? `<ol class="steps"><li>Abra este endereço no <b>Safari</b> (no Chrome do iPhone não aparece a opção).</li><li>Toque no botão <b>Compartilhar</b> (quadrado com seta para cima).</li><li>Role e toque em <b>Adicionar à Tela de Início</b>, depois em <b>Adicionar</b>.</li><li>Abra o RACHA pelo ícone novo. Você vai precisar entrar de novo uma vez.</li></ol>
+SH.instalar = () => `${head('Instalar', 'Tá Pago na tela de início')}
+  ${IOS ? `<ol class="steps"><li>Abra este endereço no <b>Safari</b> (no Chrome do iPhone não aparece a opção).</li><li>Toque no botão <b>Compartilhar</b> (quadrado com seta para cima).</li><li>Role e toque em <b>Adicionar à Tela de Início</b>, depois em <b>Adicionar</b>.</li><li>Abra o Tá Pago pelo ícone novo. Você vai precisar entrar de novo uma vez.</li></ol>
     <div class="note"><span>No iPhone, as notificações só funcionam com o app aberto pelo ícone (iOS 16.4 ou mais novo).</span></div>`
-  : `<ol class="steps"><li>No Chrome, toque no menu <b>⋮</b>.</li><li>Toque em <b>Instalar app</b> ou <b>Adicionar à tela inicial</b>.</li><li>Abra o RACHA pelo ícone novo.</li></ol>${S.instalarEvt ? `<button class="btn block" data-a="instalarja">Instalar agora</button>` : ''}`}`;
-SH.about = () => `${head('RACHA · v' + VERSAO_APP, 'Sobre o app')}<div class="stack small">
+  : `<ol class="steps"><li>No Chrome, toque no menu <b>⋮</b>.</li><li>Toque em <b>Instalar app</b> ou <b>Adicionar à tela inicial</b>.</li><li>Abra o Tá Pago pelo ícone novo.</li></ol>${S.instalarEvt ? `<button class="btn block" data-a="instalarja">Instalar agora</button>` : ''}`}`;
+SH.about = () => `${head('Tá Pago · v' + VERSAO_APP, 'Sobre o app')}<div class="stack small">
   <p><b>Como funciona:</b> o app fica no GitHub Pages; os dados do grupo ficam numa planilha Google de quem administra, acessada por um Apps Script. Fotos ficam numa pasta do Google Drive dessa mesma conta.</p>
   <p><b>Seus dados pessoais</b> (plano, treinos, refeições, hábitos) ficam salvos no servidor do grupo e neste aparelho. Os outros jogadores veem só seu card, seus lances e seus posts.</p>
   <p><b>Sem internet:</b> o app abre com o que já estava salvo e manda os lances quando a conexão voltar.</p>

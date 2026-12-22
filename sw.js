@@ -1,5 +1,5 @@
 /* sw.js — faz o app abrir sem internet e mostra as notificações. Troque VERSAO a cada publicação para os aparelhos receberem a nova versão. */
-const VERSAO = 'racha-v1.5.0';
+const VERSAO = 'racha-v1.6.0';
 const CASCA = ['./', 'index.html', 'config.js', 'nucleo.js', 'motor.js', 'receitas.js', 'base.js', 'telas.js', 'paineis.js', 'acoes.js', 'resultados.js', 'push.js',
   'manifest.webmanifest', 'icones/icone.svg', 'icones/icone-192.png', 'icones/apple-touch-icon.png'];
 
@@ -43,7 +43,7 @@ self.addEventListener('push', e => {
   const d = p.data || {}, n = p.notification || {};
   const opcoes = { body: d.corpo || n.body || '', icon: 'icones/icone-192.png', badge: 'icones/icone-192.png', data: { url: d.url || '#hoje' }, lang: 'pt-BR' };
   if (d.tag) { opcoes.tag = d.tag; opcoes.renotify = true; }
-  e.waitUntil(self.registration.showNotification(d.titulo || n.title || 'RACHA', opcoes));
+  e.waitUntil(self.registration.showNotification(d.titulo || n.title || 'Tá Pago', opcoes));
 });
 self.addEventListener('notificationclick', e => {
   e.notification.close();

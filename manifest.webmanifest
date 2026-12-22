@@ -1,7 +1,7 @@
 {
-  "name": "RACHA · treino, dieta e hábitos valendo gol",
-  "short_name": "RACHA",
-  "description": "Treino, dieta e hábitos com os amigos, em times, valendo gol.",
+  "name": "Tá Pago · desafio fit com os amigos",
+  "short_name": "Tá Pago",
+  "description": "Treino com os amigos, em times, valendo gol. Dieta e hábitos para você acompanhar.",
   "lang": "pt-BR",
   "scope": "./",
   "start_url": "./",

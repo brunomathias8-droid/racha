@@ -374,6 +374,8 @@ const TIERN = { bronze: 'Bronze', prata: 'Prata', ouro: 'Ouro', especial: 'Espec
 const xpNext = lvl => 600 + 40 * lvl;
 const mem = id => S.members.find(m => m.id === id) || { id, name: 'Ex-jogador', team: 'A', pos: 'MEI', lvl: 1, ovr: 0, foto: {} };
 const regras = () => (S.G && S.G.regras) || { photo: false, hab: {} };
+/* Nome do grupo (aba Config da planilha). Grupos que ficaram com o nome padrão antigo mostram o nome do app. */
+const nomeGrupo = () => { const n = String((S.G || {}).nome || '').trim(); return !n || n.toLowerCase() === 'racha' ? 'Tá Pago' : n; };
 const GOAL = () => N_gol(regras());
 const teamName = t => (S.G && S.G.times[t] ? S.G.times[t].nome : 'Time ' + t);
 const teamShort = t => (S.G && S.G.times[t] ? S.G.times[t].sigla : t);
