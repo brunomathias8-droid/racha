@@ -29,12 +29,12 @@ function pcard(p, size = 'md', th = S.theme, extra = '') {
   const lab = `aria-label="Card de ${esc(p.name)}, geral ${p.ovr}, ${TIERN[t]}" role="img"`;
   if (th === 'a') return `<div class="pc pc-a ${size} t-${t} ${extra}" ${lab}><div class="sun"></div><div class="steps"><i style="height:45%"></i><i style="height:75%"></i><i style="height:0"></i><i style="height:65%"></i><i style="height:38%"></i></div>
     <div class="ph">${portrait(p, 'a')}</div><div class="ovr"><b>${p.ovr}</b><span>${p.pos}</span></div><div class="lv">NV ${p.lvl}</div>
-    <div class="low"><div class="nm">${esc(p.name)}</div><div class="at">${['RIT', 'CON', 'FOR', 'NUT', 'RES', 'HAB'].map(k => `<span>${k}<b>${a[k]}</b></span>`).join('')}</div></div></div>`;
+    <div class="low"><div class="nm">${esc(p.name)}</div><div class="at">${['RIT', 'CON', 'FOR', 'NUT', 'RES', 'HAB'].filter(k => KS.includes(k)).map(k => `<span>${k}<b>${a[k]}</b></span>`).join('')}</div></div></div>`;
   if (th === 'b') return `<div class="pc pc-b ${size} t-${t} ${extra}" ${lab}><div class="pin"><div class="top"><div class="dots"></div><div class="ovr"><b>${p.ovr}</b><span>${p.pos}</span><small>nível ${p.lvl}</small></div><div class="ph ${photoOf(p, 'b') ? 'cut' : ''}">${portrait(p, 'b')}</div></div>
     <div class="nm">${esc(p.name)}</div><div class="at">${K.map(k => `<div><b>${a[k]}</b><span>${k}</span></div>`).join('')}</div></div><div class="stamp">${TIERN[t]}</div></div>`;
   return `<div class="pc pc-c ${size} t-${t} ${extra}" ${lab} style="--team:${p.team === 'B' ? '#5B8CFF' : '#F0555A'}"><div class="pin"><div class="rays"></div>
     <div class="ovr"><b>${p.ovr}</b><span>${p.pos}</span><i>${esc(teamShort(p.team || 'A'))}</i></div><div class="ph">${portrait(p, 'c')}</div>
-    <div class="nm"><span>${esc(p.name)}</span></div><div class="at">${['RIT', 'CON', 'FOR', 'NUT', 'RES', 'HAB'].map(k => `<span><b>${a[k]}</b> ${k}</span>`).join('')}</div><div class="gl"></div></div></div>`;
+    <div class="nm"><span>${esc(p.name)}</span></div><div class="at">${['RIT', 'CON', 'FOR', 'NUT', 'RES', 'HAB'].filter(k => KS.includes(k)).map(k => `<span><b>${a[k]}</b> ${k}</span>`).join('')}</div><div class="gl"></div></div></div>`;
 }
 function board(foot = true) {
   const s = score(), my = myTeam(), th = S.theme, r = rodadaN(), dom = diaIdx(hoje()) === 6;
@@ -108,13 +108,13 @@ function scrHoje() {
     </div>
   </div>
   ${RACHA_ON ? board() : ''}
-  ${sec('Lances de hoje')}
+  ${treinoRow || temDieta() || prox || HABITOS_ON ? sec('Lances de hoje') : ''}
   <div class="stack">
     ${treinoRow}
     ${temDieta() ? `<button class="row" data-a="go" data-tab="dieta" data-dv="receitas"><span class="tile t-p">${ic('drum')}</span>
       <span><span class="t">${r.p > 0 ? `Faltam ${fmt(r.p)} g de proteína` : 'Proteína do dia fechada'}</span><span class="s">${r.p > 0 ? (bp ? `${esc(bp.r.n)}: ${fmt(bp.f.ideal, bp.f.ideal % 1 ? 1 : 0)} ${plu(bp.r.portion, bp.f.ideal)}` : 'Veja receitas que cabem no seu dia') : 'Agora é segurar as calorias'}</span></span><span class="chev">${ic('chev', 18)}</span></button>` : ''}
-    <button class="row ${hp.length ? '' : 'done'}" data-a="go" data-tab="habitos"><span class="tile t-f">${ic('check')}</span>
-      <span><span class="t">${hp.length ? `${hp.length} hábito${hp.length > 1 ? 's' : ''} pendente${hp.length > 1 ? 's' : ''}` : 'Dia perfeito nos hábitos'}</span><span class="s">${hp.length ? hp.map(h => esc(h.name.split(' ·')[0])).join(', ') : (RACHA_ON && N_HABITOS_CONTAM ? '+15 pts de bônus garantidos' : 'Todos os hábitos cumpridos')}</span></span><span class="chev">${ic('chev', 18)}</span></button>
+    ${HABITOS_ON ? `<button class="row ${hp.length ? '' : 'done'}" data-a="go" data-tab="habitos"><span class="tile t-f">${ic('check')}</span>
+      <span><span class="t">${hp.length ? `${hp.length} hábito${hp.length > 1 ? 's' : ''} pendente${hp.length > 1 ? 's' : ''}` : 'Dia perfeito nos hábitos'}</span><span class="s">${hp.length ? hp.map(h => esc(h.name.split(' ·')[0])).join(', ') : (RACHA_ON && N_HABITOS_CONTAM ? '+15 pts de bônus garantidos' : 'Todos os hábitos cumpridos')}</span></span><span class="chev">${ic('chev', 18)}</span></button>` : ''}
     ${prox ? `<button class="row" data-a="go" data-tab="dieta" data-dv="hoje"><span class="tile">${ic('bowl')}</span>
       <span><span class="t">${esc(prox.name)} · ${prox.time}</span><span class="s">${prox.items.map(i => esc(i.food || i.label)).join(', ')}</span></span><span class="chev">${ic('chev', 18)}</span></button>` : ''}
   </div>
@@ -235,8 +235,8 @@ function swapsFor(it) {
 }
 
 /* ============ TREINO ============ */
-const botaoRegistrar = feito => `<button class="btn block" data-a="sheet" data-k="reg">${ic('camera', 18)} ${feito ? 'Registrar outro treino' : 'Registrar treino'}</button>`;
-function scrTreino() { return `${S.tv === 'semana' ? botaoRegistrar(!!(S.hist[S.day] || {}).trained) : ''}${seg('tv', [['semana', 'Semana'], ['sessao', 'Musculação'], ['corrida', 'Corrida'], ['outros', 'Outros']])}${({ semana: treinoSemana, sessao: treinoSessao, corrida: treinoCorrida, outros: treinoOutros })[S.tv]()}`; }
+const botaoRegistrar = feito => `<button class="btn mais" data-a="sheet" data-k="reg">${ic('plus', 44, 2.6)}<span>${feito ? 'Registrar outro treino' : 'Registrar treino'}</span></button>`;
+function scrTreino() { return `${S.tv !== 'sessao' ? botaoRegistrar(!!(S.hist[S.day] || {}).trained) : ''}${seg('tv', [['semana', 'Semana'], ['sessao', 'Musculação'], ['corrida', 'Corrida'], ['outros', 'Outros']])}${({ semana: treinoSemana, sessao: treinoSessao, corrida: treinoCorrida, outros: treinoOutros })[S.tv]()}`; }
 function ensureSess(k) { if (S.sess[k]) return S.sess[k]; return S.sess[k] = W[k].ex.map(e => ({ n: e.n, m: e.m, prs: 0, sets: Array.from({ length: e.sets }, () => ({ kg: e.kg, reps: e.reps, done: false, pr: false })) })); }
 function syncSess(k) { const old = S.sess[k] || [];
   S.sess[k] = W[k].ex.map(e => { const o = old.find(x => x.n === e.n);

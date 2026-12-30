@@ -20,7 +20,7 @@ function aderenciaDe(h) {
 }
 function diaAoVivo() {
   const h = { ...(S.hist[S.day] || {}) }, w = S.week[diaIdx(S.day)];
-  h.planned = !!(w && w.type !== 'rest'); h.hab = S.habits.filter(habDone).length; h.habTot = S.habits.length;
+  h.planned = !!(w && w.type !== 'rest'); h.hab = habAtivos().filter(habDone).length; h.habTot = habAtivos().length;
   h.meals = S.meals.filter(m => m.done && !m.skip).length; h.mealsPlan = S.meals.length; h.macros = !!S.flags.macros;
   return h;
 }
@@ -367,7 +367,7 @@ SH.res = () => {
   <p class="eb">Disciplina × resultado</p>
   ${ins.texto ? `<div class="note good"><span>${ins.texto}</span></div><p class="tiny muted">Base: ${ins.nb} semana${ins.nb > 1 ? 's' : ''} com ${ADH_BOA}% ou mais e ${ins.no} abaixo. É uma comparação, não uma garantia: sono, estresse e água também mexem no peso.</p>`
     : `<div class="note"><span>Com 4 semanas completas de pesagens e do seu dia a dia no app, aqui aparece quanto o seu resultado muda nas semanas mais disciplinadas.${ins.ok != null ? ` Faltam ${ins.falta} semana${ins.falta === 1 ? '' : 's'} (ou semanas dos dois lados: acima e abaixo de ${ADH_BOA}%).` : ''} Pese-se pelo menos 1 vez por semana.</span></div>`}
-  ${cAdh ? `<p class="small"><b>Plano cumprido por semana</b> <span class="muted">· treino, dieta e hábitos</span></p>${cAdh}` : ''}
+  ${cAdh ? `<p class="small"><b>Plano cumprido por semana</b> <span class="muted">· ${HABITOS_ON ? 'treino, dieta e hábitos' : 'treino e dieta'}</span></p>${cAdh}` : ''}
   ${cDw ? `<p class="small"><b>Variação do peso na semana</b> <span class="muted">· média de 7 dias; ${R.obj === 'ganhar' ? 'subir' : 'descer'} na cor de destaque</span></p>${cDw}` : ''}
   ${sem.length ? `<details class="small"><summary class="muted">Ver em tabela</summary><div class="panel tbwrap" style="padding:8px 14px"><table class="tb"><tbody><tr><td></td><td><b>Semana de</b></td><td><b>Plano · peso</b></td></tr>${sem.map(s => `<tr><td></td><td>${fmtCurta(s.seg)}${s.parcial ? ' (em curso)' : ''}</td><td>${s.adh == null ? '–' : s.adh + '%'} · ${s.dw == null ? '–' : sinal(s.dw, 2) + ' kg'}</td></tr>`).join('')}</tbody></table></div></details>` : ''}
 

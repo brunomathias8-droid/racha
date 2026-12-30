@@ -14,7 +14,7 @@ SH.card = () => {
   <div class="stack" style="gap:4px">${bar(u.xp, u.xpNext, 'var(--accent)')}<span class="tiny muted num">${u.xp}/${u.xpNext} XP para o nível ${u.lvl + 1}</span></div>
   <p class="eb">Toque num atributo para ver o cálculo</p>
   <div class="stack">${KS.map(k => `<button class="row" data-a="sheet" data-k="attr" data-v="${k}"><span class="big" style="font-size:26px;min-width:1.6em">${u.attrs[k]}</span><span><span class="t">${k} · ${ATTR[k].n}</span><span class="s">${ATTR[k].what}</span></span><span class="chev">${ic('chev', 18)}</span></button>`).join('')}
-  <button class="row" data-a="sheet" data-k="ovr"><span class="big" style="font-size:26px;min-width:1.6em">${u.ovr}</span><span><span class="t">OVR · Nota geral</span><span class="s">Média dos 6 atributos, posição e cor do card</span></span><span class="chev">${ic('chev', 18)}</span></button></div>
+  <button class="row" data-a="sheet" data-k="ovr"><span class="big" style="font-size:26px;min-width:1.6em">${u.ovr}</span><span><span class="t">OVR · Nota geral</span><span class="s">Média dos ${KS.length} atributos, posição e cor do card</span></span><span class="chev">${ic('chev', 18)}</span></button></div>
   <div class="note"><span><b>Atributos medem evolução, não nível absoluto.</b> Quem começou agora e treina toda semana sobe tão rápido quanto quem já é forte.</span></div>
   <p class="eb">Escada de cards</p>
   <div class="between" style="align-items:flex-end">${[['bronze', 1], ['prata', 10], ['ouro', 20], ['especial', 35]].map(([tt, l]) => `<div class="center" style="gap:8px">${pcard({ ...u, lvl: l }, 'xs')}<span class="tiny muted">${TIERN[tt]} · ${l}+</span></div>`).join('')}</div>`;
@@ -44,13 +44,13 @@ SH.attr = s => {
 };
 SH.ovr = () => { const u = me(), a = u.attrs, sum = KS.reduce((x, k) => x + a[k], 0);
   return `${head('Nota geral', `OVR ${u.ovr}`)}
-  <p class="small muted">A nota geral é a média simples dos 6 atributos. Nenhum atributo pesa mais que outro.</p>
+  <p class="small muted">A nota geral é a média simples dos ${KS.length} atributos. Nenhum atributo pesa mais que outro.</p>
   <div class="panel tbwrap"><table class="tb"><tbody>${KS.map(k => `<tr><td></td><td>${k} · ${ATTR[k].n}</td><td>${a[k]}</td></tr>`).join('')}
-    <tr><td></td><td>Soma</td><td>${sum}</td></tr><tr class="us"><td></td><td>OVR = ${sum} ÷ 6</td><td>${u.ovr}</td></tr></tbody></table></div>
+    <tr><td></td><td>Soma</td><td>${sum}</td></tr><tr class="us"><td></td><td>OVR = ${sum} ÷ ${KS.length}</td><td>${u.ovr}</td></tr></tbody></table></div>
   <p class="eb">Posição no campo</p>
   <p class="small muted">Vem do formato dos seus atributos: <b>PON</b> (ponta) quando RIT se destaca, <b>ZAG</b> (zagueiro) quando FOR se destaca, <b>VOL</b> (volante) quando CON lidera e <b>MEI</b> (meia) quando está tudo equilibrado.</p>
   <p class="eb">Cor do card</p>
-  <p class="small muted">Vem do nível, que sobe com XP: Bronze a partir do nível 1, Prata no 10, Ouro no 20 e Especial no 35. Treino vale 120 XP, corrida e esporte 60, cada refeição 15, cada hábito 10, dia nos macros 50.</p>`; };
+  <p class="small muted">Vem do nível, que sobe com XP: Bronze a partir do nível 1, Prata no 10, Ouro no 20 e Especial no 35. Treino vale 120 XP, corrida e esporte 60, cada refeição 15, ${HABITOS_ON ? 'cada hábito 10, ' : ''}dia nos macros 50.</p>`; };
 SH.look = () => `${head('Aparência', 'Escolha o estilo do app')}
   <p class="small muted">Muda cores, tipografia, o formato do card e o tratamento da sua foto. Cada amigo escolhe o seu.</p>
   <div class="stack">${Object.entries(THEMES).map(([k, t]) => `<button class="look ${S.theme === k ? 'on' : ''}" data-a="settheme" data-v="${k}" aria-pressed="${S.theme === k}">
@@ -382,7 +382,7 @@ SH.rules = () => `${head('Clássico', 'Como os pontos viram gols')}
   <p><b>Semana perfeita:</b> treinar em ${N_META_SEMANA} dias da rodada, com qualquer esporte. Dois treinos no mesmo dia contam como um dia.</p>
   <p><b>Dieta não conta no placar.</b> Continua valendo para o seu acompanhamento, o XP e o NUT do card.</p>`
   : `<p><b>Novo ciclo na segunda, ${fmtCurta(N_SO_TREINO_DESDE)}:</b> só treino pontua. Musculação, corrida e qualquer esporte valem ${N_PTS_TREINO} (1 musculação e 1 corrida ou esporte por dia), e quem treinar em ${N_META_SEMANA} dias da rodada ganha +${N_BONUS_SEMANA} de semana perfeita. Foto ou print do treino passa a ser obrigatório. Dieta e recorde pessoal deixam de somar pontos. As rodadas recomeçam do 1.</p>`}
-  ${N_soTreino(hoje()) ? '<p><b>Foto ou print obrigatório:</b> todo treino precisa de uma foto ou do print do relógio, do Strava ou do app Fitness.</p>' : `<p><b>Modo competitivo:</b> só pontua lance com evidência (foto enviada junto).${N_HABITOS_CONTAM ? ' Hábitos só contam se o grupo escolher e houver foto.' : ''} O gol cai para 80 pontos.</p>`}${N_HABITOS_CONTAM ? '' : '<p><b>Hábitos não contam no placar.</b> Continuam valendo para a sua sequência, o XP e o HAB do card.</p>'}
+  ${N_soTreino(hoje()) ? '<p><b>Foto ou print obrigatório:</b> todo treino precisa de uma foto ou do print do relógio, do Strava ou do app Fitness.</p>' : `<p><b>Modo competitivo:</b> só pontua lance com evidência (foto enviada junto).${N_HABITOS_CONTAM ? ' Hábitos só contam se o grupo escolher e houver foto.' : ''} O gol cai para 80 pontos.</p>`}${N_HABITOS_CONTAM || !HABITOS_ON ? '' : '<p><b>Hábitos não contam no placar.</b> Continuam valendo para a sua sequência, o XP e o HAB do card.</p>'}
   <p><b>VAR:</b> qualquer jogador contesta um lance da rodada; se mais da metade do grupo votar para anular, os pontos saem.</p>
   <p><b>Atributos medem evolução.</b> Um iniciante que treina toda semana sobe tão rápido quanto um veterano.</p>
   <p><b>Sem punição pesada:</b> perder um dia não zera nada. Cartões verdes protegem sua sequência.</p></div>`;
@@ -421,7 +421,7 @@ SH.instalar = () => `${head('Instalar', 'Tá Pago na tela de início')}
   : `<ol class="steps"><li>No Chrome, toque no menu <b>⋮</b>.</li><li>Toque em <b>Instalar app</b> ou <b>Adicionar à tela inicial</b>.</li><li>Abra o Tá Pago pelo ícone novo.</li></ol>${S.instalarEvt ? `<button class="btn block" data-a="instalarja">Instalar agora</button>` : ''}`}`;
 SH.about = () => `${head('Tá Pago · v' + VERSAO_APP, 'Sobre o app')}<div class="stack small">
   <p><b>Como funciona:</b> o app fica no GitHub Pages; os dados do grupo ficam numa planilha Google de quem administra, acessada por um Apps Script. Fotos ficam numa pasta do Google Drive dessa mesma conta.</p>
-  <p><b>Seus dados pessoais</b> (plano, treinos, refeições, hábitos) ficam salvos no servidor do grupo e neste aparelho. Os outros jogadores veem só seu card, seus lances e seus posts.</p>
+  <p><b>Seus dados pessoais</b> (plano, treinos, refeições${HABITOS_ON ? ', hábitos' : ''}) ficam salvos no servidor do grupo e neste aparelho. Os outros jogadores veem só seu card, seus lances e seus posts.</p>
   <p><b>Sem internet:</b> o app abre com o que já estava salvo e manda os lances quando a conexão voltar.</p>
   <p><b>Ainda não tem:</b> ligação direta com relógio, leitura de links do Instagram e TikTok, liga entre grupos.</p>
   <p class="tiny muted">Receitas: livro “200 Receitas pra Secar”, da nutricionista Patrícia Stênico.${S.fila.length ? ` · ${S.fila.length} envio${S.fila.length > 1 ? 's' : ''} na fila` : ''}${S.ultimaSinc ? ` · sincronizado às ${new Date(S.ultimaSinc).toTimeString().slice(0, 5)}` : ''}</p></div>`;
