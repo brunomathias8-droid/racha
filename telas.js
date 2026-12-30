@@ -69,8 +69,6 @@ const mealName = id => id === 'extra' ? 'Fora do plano' : ((S.meals.find(m => m.
 function passos() {
   const P = [
     ['foto', !!S.carica, 'Colocar sua foto no card', 'photo', 'camera'],
-    ['plano', !!S.ana, 'Montar seu plano de treino (2 min)', 'ana', 'dumbbell'],
-    ['dieta', !!S.goals, 'Enviar sua dieta em PDF', 'dietup', 'bowl'],
     ['push', !!lsGet('pushToken'), 'Ligar as notificações', 'notif', 'bell'],
   ];
   if (!INSTALADO()) P.push(['inst', false, IOS ? 'Instalar na tela de início do iPhone' : 'Instalar o app no celular', 'instalar', 'phone']);
@@ -92,7 +90,6 @@ function scrHoje() {
       <span><span class="t">${done ? esc(W[k].name) + ' concluído' : esc(W[k].name + ' · ' + W[k].sub)}</span><span class="s">${RACHA_ON ? (done ? '+' + N_ptsMusc(S.day) + ' pts pro ' + esc(teamName(myTeam())) : `${W[k].ex.length} exercícios · vale +${N_ptsMusc(S.day)} pts pro time`) : (done ? 'Treino pago' : `${W[k].ex.length} exercícios`)}</span></span><span class="chev">${ic(done ? 'tick' : 'chev', 18)}</span></button>`;
   else if (w.type === 'run') treinoRow = `<button class="row ${ran ? 'done' : ''}" data-a="sheet" data-k="run"><span class="tile">${ic('shoe')}</span><span><span class="t">${ran ? 'Corrida registrada' : esc(w.title)}</span><span class="s">${ran ? (RACHA_ON ? `+${N_ptsEsporte(S.day)} pts pro time` : 'Treino pago') : esc(w.det || '') + (RACHA_ON ? ` · vale +${N_ptsEsporte(S.day)} pts` : '')}</span></span><span class="chev">${ic(ran ? 'tick' : 'chev', 18)}</span></button>`;
   else if (w.type === 'sport') treinoRow = `<button class="row ${hd0.sport ? 'done' : ''}" data-a="sheet" data-k="sport" data-v="${esc(SPORTS.some(x => x.n === w.title) ? w.title : 'Outro')}"><span class="tile">${ic('ball')}</span><span><span class="t">${esc(w.title)}</span><span class="s">${hd0.sport ? 'Registrado' : (RACHA_ON ? `Registre a duração · vale +${N_ptsEsporte(S.day)} pts` : 'Registre a duração')}</span></span><span class="chev">${ic('chev', 18)}</span></button>`;
-  else if (!S.ana) treinoRow = `<button class="row" data-a="ana"><span class="tile">${ic('dumbbell')}</span><span><span class="t">Monte seu plano de treino</span><span class="s">6 perguntas e o coach sugere a semana</span></span><span class="chev">${ic('chev', 18)}</span></button>`;
   return `
   <section class="hello"><p class="eb">${capital(fmtData(S.day))}${RACHA_ON ? ` · rodada ${rodadaN()}` : ''}</p><h1 class="display">${head}</h1></section>
   ${botaoRegistrar(done || hd0.trained)}
@@ -101,8 +98,6 @@ function scrHoje() {
   <div class="panel me">
     <button class="cardbtn" data-a="sheet" data-k="card" aria-label="Abrir meu card e o cálculo dos atributos">${pcard(u, 'sm')}</button>
     <div class="me-info">
-      <p class="eb">Nível ${u.lvl} · ${TIERN[tierOf(u.lvl)]}</p>
-      <div class="stack" style="gap:4px">${bar(u.xp, u.xpNext, 'var(--accent)')}<span class="tiny muted num">${u.xp}/${u.xpNext} XP</span></div>
       <div class="me-stats"><button class="link c-bad" data-a="seqinfo" style="display:inline-flex;align-items:center;gap:4px">${ic('flame', 16)}<b>${u.streak}</b>&nbsp;${u.streak === 1 ? 'semana seguida' : 'semanas seguidas'}</button></div>
       ${S.carica ? `<button class="link" data-a="sheet" data-k="card">Ver meu card</button>` : `<button class="link" data-a="photo">${ic('camera', 15)} Colocar minha foto no card</button>`}
     </div>
@@ -235,8 +230,8 @@ function swapsFor(it) {
 }
 
 /* ============ TREINO ============ */
-const botaoRegistrar = feito => `<button class="btn mais" data-a="sheet" data-k="reg">${ic('plus', 44, 2.6)}<span>${feito ? 'Registrar outro treino' : 'Registrar treino'}</span></button>`;
-function scrTreino() { return `${S.tv !== 'sessao' ? botaoRegistrar(!!(S.hist[S.day] || {}).trained) : ''}${seg('tv', [['semana', 'Semana'], ['sessao', 'Musculação'], ['corrida', 'Corrida'], ['outros', 'Outros']])}${({ semana: treinoSemana, sessao: treinoSessao, corrida: treinoCorrida, outros: treinoOutros })[S.tv]()}`; }
+const botaoRegistrar = (feito, tipo) => `<button class="btn mais" data-a="regabrir" data-v="${tipo || ''}">${ic('plus', 44, 2.6)}<span>${feito ? 'Registrar outro treino' : 'Registrar treino'}</span></button>`;
+function scrTreino() { return `${S.tv !== 'sessao' ? botaoRegistrar(!!(S.hist[S.day] || {}).trained, { corrida: 'run', outros: 'sport' }[S.tv]) : ''}${seg('tv', [['semana', 'Semana'], ['sessao', 'Musculação'], ['corrida', 'Corrida'], ['outros', 'Outros']])}${({ semana: treinoSemana, sessao: treinoSessao, corrida: treinoCorrida, outros: treinoOutros })[S.tv]()}`; }
 function ensureSess(k) { if (S.sess[k]) return S.sess[k]; return S.sess[k] = W[k].ex.map(e => ({ n: e.n, m: e.m, prs: 0, sets: Array.from({ length: e.sets }, () => ({ kg: e.kg, reps: e.reps, done: false, pr: false })) })); }
 function syncSess(k) { const old = S.sess[k] || [];
   S.sess[k] = W[k].ex.map(e => { const o = old.find(x => x.n === e.n);
@@ -326,7 +321,7 @@ function treinoSemana() {
   <p class="small muted">Toque no treino para abrir. O lápis muda o treino do dia, troca de dia ou deixa livre.</p>
   <div class="stack">${S.week.map((w, i) => { const icn = { musc: 'dumbbell', run: 'shoe', sport: 'ball', rest: 'moon' }[w.type], dia = dataDaSemana(i), h = S.hist[dia] || {}, done = h.trained || (dia === S.day && w.type === 'musc' && S.done[w.key]);
     return `<div class="dayrow"><button class="row ${dia === S.day ? 'today' : ''} ${done ? 'done' : ''}" data-a="openday" data-i="${i}"><span class="day"><small>${w.d}</small><b>${N_dataObj(dia).getDate()}</b></span>
-      <span style="min-width:0"><span class="t">${esc(w.title)}</span><span class="s">${done ? 'Feito' : esc(w.det || '')}${w.note ? ' · ' + esc(w.note) : ''}</span></span><span class="tile" style="width:36px;height:36px">${ic(done ? 'tick' : icn, 18)}</span></button><button class="sq" data-a="mudardia" data-i="${i}" aria-label="Mudar ${w.d}: ${esc(w.title)}">${ic('edit', 15)}</button></div>`; }).join('')}</div>
+      <span style="min-width:0"><span class="t">${!plano && w.type === 'rest' ? 'Livre' : esc(w.title)}</span><span class="s">${done ? 'Feito' : !plano && w.type === 'rest' ? 'Sem treino marcado' : esc(w.det || '')}${w.note ? ' · ' + esc(w.note) : ''}</span></span><span class="tile" style="width:36px;height:36px">${ic(done ? 'tick' : icn, 18)}</span></button><button class="sq" data-a="mudardia" data-i="${i}" aria-label="Mudar ${w.d}: ${esc(w.title)}">${ic('edit', 15)}</button></div>`; }).join('')}</div>
   <div class="hrow"><button class="btn ghost sm" data-a="sheet" data-k="wklist">${ic('dumbbell', 15)} Meus treinos</button><button class="btn ghost sm" data-a="ana">${S.ana ? 'Refazer anamnese' : 'Anamnese'}</button>${S.weekEdited && S.weekOrig ? `<button class="btn ghost sm" data-a="weekreset">Restaurar sugestão</button>` : ''}</div>`;
 }
 function fcMax() { const a = S.ana || {}; return Number(a.fcmax) || (a.age ? Math.round(208 - .7 * a.age) : 0); }
@@ -345,7 +340,6 @@ function treinoCorrida() {
   <div class="panel soft"><p class="eb">Objetivo de corrida</p>
     <input class="in" id="rungoal" data-i="rungoal" value="${esc(S.runGoal || '')}" placeholder="Ex.: meia maratona abaixo de 1h55">
     <div class="grid3 num"><div class="stat"><span class="eb">30 dias</span><b>${fmt(km30, 1)}</b><span class="tiny muted">km</span></div><div class="stat"><span class="eb">Corridas</span><b>${S.runs.filter(r => r.day > somaDias(S.day, -30)).length}</b><span class="tiny muted">em 30 dias</span></div><div class="stat"><span class="eb">RIT</span><b class="c-acc">${me().attrs.RIT}</b><span class="tiny muted">no card</span></div></div></div>
-  <button class="btn block" data-a="sheet" data-k="run">${ic('shoe', 16)} Registrar corrida</button>
   ${last ? `<div class="panel">
     <div class="between"><div><p class="eb">Última corrida · ${rotuloDia(last.day)}</p><p class="h3">${esc(last.rt || 'Corrida')} de ${fmt(last.km, 1)} km</p></div>${last.photo || last.ev ? '<span class="chip good">com evidência</span>' : ''}</div>
     <div class="grid3 num"><div class="stat"><span class="eb">Ritmo</span><b>${pace(last.sec / last.km)}</b></div><div class="stat"><span class="eb">Tempo</span><b>${tempoFmt(last.sec)}</b></div><div class="stat"><span class="eb">FC média</span><b>${last.fc || '—'}</b></div></div>
@@ -362,8 +356,7 @@ function treinoCorrida() {
 const tempoFmt = s => { s = Math.round(s); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60; return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(x).padStart(2, '0'); };
 function treinoOutros() {
   return `<div><p class="eb">Outros esportes</p><p class="h1">Jogou, registrou, pontuou.</p></div>
-  <div class="grid3">${SPORTS.map(s => `<button class="panel center" data-a="sheet" data-k="sport" data-v="${s.n}" style="padding:16px 8px"><span class="tile">${ic(s.ic, 22)}</span><span class="small" style="font-weight:700">${s.n}</span></button>`).join('')}</div>
-  <p class="small muted">Registre duração e intensidade. A foto na quadra ou o print do relógio é a evidência.</p>
+  <p class="small muted">Beach tennis, crossfit, hyrox, futebol, natação ou outro: toque em Registrar treino, escolha o esporte e mande a foto na quadra ou o print do relógio.</p>
   ${S.sportsLog.length ? sec('Recentes') : ''}
   <div class="stack">${S.sportsLog.slice(0, 15).map(l => `<div class="row" style="cursor:default"><span class="tile">${ic((SPORTS.find(s => s.n === l.sport) || SPORTS[5]).ic)}</span><span><span class="t">${esc(l.sport)}</span><span class="s">${l.dur} min · intensidade ${l.pse}/10</span></span><span class="tiny muted">${l.day ? rotuloDia(l.day) : ''}</span></div>`).join('')}</div>`;
 }
@@ -420,7 +413,7 @@ function rachaClassico() {
   <div class="grid2"><div class="stack" style="gap:5px">${bar(GA - nA, GA, 'var(--tA)')}<span class="tiny muted"><b class="num" style="color:var(--fg)">${teamPts('A')}</b> pts · faltam ${nA} pro gol</span></div>
   <div class="stack" style="gap:5px">${bar(GB - nB, GB, 'var(--tB)')}<span class="tiny muted"><b class="num" style="color:var(--fg)">${teamPts('B')}</b> pts · faltam ${nB} pro gol</span></div></div>
   <div class="teams"><div class="col">${col('A')}</div><div class="col">${col('B')}</div></div>
-  ${N_soTreino(hoje()) ? `<div class="note"><span><b>Semana perfeita:</b> ${diasSemana('u') >= N_META_SEMANA ? `você fechou os ${N_META_SEMANA} dias e garantiu +${N_BONUS_SEMANA} pts.` : `você treinou em ${diasSemana('u')} de ${N_META_SEMANA} dias. Quem chega a ${N_META_SEMANA} ganha +${N_BONUS_SEMANA} pts.`} ${(() => { const meu = S.members.filter(m => m.team === myTeam()), ok = meu.filter(m => diasSemana(m.id) >= N_META_SEMANA).length; return meu.length ? (ok >= meu.length ? 'Todo o seu time fechou: +1 gol extra.' : `Se os ${meu.length} do seu time fecharem, o time ganha 1 gol extra (${ok} já fechou${ok === 1 ? '' : 'aram'}).`) : ''; })()}</span></div>` : ''}
+  ${N_soTreino(hoje()) ? `<div class="note"><span><b>Semana perfeita:</b> ${diasSemana('u') >= N_META_SEMANA ? `você fechou os ${N_META_SEMANA} dias e garantiu +${N_BONUS_SEMANA} pts.` : `você treinou em ${diasSemana('u')} de ${N_META_SEMANA} dias. Quem chega a ${N_META_SEMANA} ganha +${N_BONUS_SEMANA} pts.`} ${(() => { const meu = S.members.filter(m => m.team === myTeam()), ok = meu.filter(m => diasSemana(m.id) >= N_META_SEMANA).length; return meu.length ? (ok >= meu.length ? 'Todo o seu time fechou: +1 gol extra.' : `Se os ${meu.length} do seu time fecharem, o time ganha 1 gol extra (${ok} já ${ok === 1 ? 'fechou' : 'fecharam'}).`) : ''; })()}</span></div>` : ''}
   <div class="between">${sec('Lance a lance')}${tl.length ? `<button class="btn ghost sm" data-a="narrate">${ic('play', 14)} Narrar</button>` : ''}</div>
   <div class="tl" id="tl">${tl.map(({ e, ep, goal, sc }, i) => { const cab = e.day !== dia ? `<p class="eb" style="margin:6px 0 0">${rotuloDia(e.day)}</p>` : ''; dia = e.day;
     return `${cab}<div class="ev ${goal ? 'goal' : ''} ${e.pending ? 'pend' : ''}" style="--i:${tl.length - 1 - i}"><span class="tm">${e.t}</span>${av(person(e.who), 28)}<span>${goal ? `<span class="goaltag">GOL ${sc}</span>` : ''}<b>${nomeDe(e.who)}</b> ${esc(e.txt)} ${evChip(e)}${e.var === 'aberto' ? ' <span class="evc var">VAR</span>' : e.var === 'anulado' ? ' <span class="evc bad">anulado</span>' : ''}</span><span class="pp ${ep ? '' : 'zero'}">+${ep}</span></div>`; }).join('') || '<div class="note"><span>Nenhum lance nesta rodada ainda. O primeiro treino abre o placar.</span></div>'}</div>
@@ -450,9 +443,9 @@ function rachaCampeonato() {
   const sem = antes ? 0 : Math.min(N_CAMP_SEMANAS, N_rodada(h, ini));
   const ult = !antes && semanaAtual() > ini ? somaDias(semanaAtual(), -7) : null;
   const craque = ult ? S.members.map(m => ({ m, p: ptsOf(m.id, ult) })).sort((a, b) => b.p - a.p)[0] : null;
-  const linha = antes ? `Começa segunda, ${fmtCurta(ini)}. Todo mundo sai do zero.` : !eu ? '' : acima ? `${acima.pts - eu.pts} pts atrás de ${nomeDe(acima.id)}` : eu.pts ? (acabou ? 'Você é o campeão.' : 'Você lidera o campeonato.') : 'Ninguém pontuou ainda.';
+  const linha = antes ? `Começa segunda, ${fmtCurta(ini)}. Todo mundo sai do zero.` : !eu || !eu.pts ? 'Ninguém pontuou ainda. O primeiro treino com foto abre a classificação.' : acima ? `${acima.pts - eu.pts} pts atrás de ${nomeDe(acima.id)}` : eu.pts ? (acabou ? 'Você é o campeão.' : 'Você lidera o campeonato.') : 'Ninguém pontuou ainda.';
   return `<div class="panel hero"><p class="eb" style="color:var(--hero-mut)">${antes ? `Campeonato · ${N_CAMP_SEMANAS} semanas, de ${fmtCurta(ini)} a ${fmtCurta(fim)}` : acabou ? `Campeonato encerrado em ${fmtCurta(fim)}` : `Campeonato · semana ${sem} de ${N_CAMP_SEMANAS} · termina ${fmtCurta(fim)}`}</p>
-    <div class="between"><div><p class="big" style="font-size:44px">${eu && !antes ? (pos + 1) + 'º' : '—'}</p><p class="small">${linha}</p></div><div style="text-align:right"><p class="big" style="font-size:36px">${eu ? eu.pts : 0}</p><span class="tiny" style="color:var(--hero-mut)">pontos seus</span></div></div></div>
+    <div class="between"><div><p class="big" style="font-size:44px">${eu && !antes && eu.pts ? (pos + 1) + 'º' : '—'}</p><p class="small">${linha}</p></div><div style="text-align:right"><p class="big" style="font-size:36px">${eu ? eu.pts : 0}</p><span class="tiny" style="color:var(--hero-mut)">pontos seus</span></div></div></div>
   ${campeoesAtuais()}
   ${craque && craque.p ? `<div class="row" style="cursor:default">${av(person(craque.m.id), 44)}<span><span class="t">Craque da semana passada: ${nomeDe(craque.m.id)}</span><span class="s">${craque.p} pts</span></span><span class="tile">${ic('trophy', 18)}</span></div>` : ''}
   ${sec('Classificação')}
@@ -475,9 +468,9 @@ function classicoTemporada() {
 /* Cartão do campeonato na tela Hoje, com o mesmo peso do placar do Clássico. */
 function cardCampeonato() {
   const h = hoje(), antes = h < N_CAMP_INICIO, rk = N_campeonato(S.events, regras(), S.members.map(m => m.id), h), pos = rk.findIndex(x => x.id === 'u'), eu = rk[pos], acima = pos > 0 ? rk[pos - 1] : null;
-  const sub = antes ? `Começa segunda, ${fmtCurta(N_CAMP_INICIO)}, e vai até ${fmtCurta(N_campFim())}.` : !eu ? '' : acima ? `${acima.pts - eu.pts} pts atrás de ${nomeDe(acima.id)}.` : eu.pts ? 'Você lidera.' : 'Ninguém pontuou ainda.';
+  const sub = antes ? `Começa segunda, ${fmtCurta(N_CAMP_INICIO)}, e vai até ${fmtCurta(N_campFim())}.` : !eu || !eu.pts ? 'Registre o primeiro treino para entrar na classificação.' : acima ? `${acima.pts - eu.pts} pts atrás de ${nomeDe(acima.id)}.` : eu.pts ? 'Você lidera.' : 'Ninguém pontuou ainda.';
   return `<button class="panel hero" data-a="go" data-tab="racha" data-rv="campeonato" style="text-align:left;width:100%;display:flex;justify-content:space-between;align-items:center;gap:12px" aria-label="Ver o campeonato">
-    <span style="min-width:0"><span class="eb" style="color:var(--hero-mut);display:block">Campeonato${antes ? '' : ` · semana ${Math.min(N_CAMP_SEMANAS, N_rodada(h, N_CAMP_INICIO))} de ${N_CAMP_SEMANAS}`}</span><span class="h3" style="display:block">${antes ? '12 semanas, cada um por si' : eu ? `Você é ${pos + 1}º de ${rk.length} · ${eu.pts} pts` : ''}</span><span class="small" style="display:block">${sub}</span></span>
+    <span style="min-width:0"><span class="eb" style="color:var(--hero-mut);display:block">Campeonato${antes ? '' : ` · semana ${Math.min(N_CAMP_SEMANAS, N_rodada(h, N_CAMP_INICIO))} de ${N_CAMP_SEMANAS}`}</span><span class="h3" style="display:block">${antes ? '12 semanas, cada um por si' : eu && eu.pts ? `Você é ${pos + 1}º de ${rk.length} · ${eu.pts} pts` : 'Ninguém pontuou ainda'}</span><span class="small" style="display:block">${sub}</span></span>
     <span class="tile">${ic('trophy', 20)}</span></button>`;
 }
 function metricaDe(c, who) {
