@@ -214,6 +214,13 @@ SH.swap = s => { const m = S.meals.find(x => x.id === s.id), cur = m.items[s.i],
   <p class="tiny muted">As trocas "do seu plano" vieram do PDF. As outras são equivalências pelo macro principal (Tabela TACO).</p>`; };
 
 /* ---------- treino ---------- */
+/* Corrida ou esporte do plano: mostra o que está previsto. Registrar só aparece no dia de hoje, porque o registro entra na data de hoje. */
+SH.dayver = s => { const w = S.week[s.i], dia = dataDaSemana(s.i), run = w.type === 'run';
+  const L = run ? [['Tipo', w.rt], ['Distância', w.km ? w.km + ' km' : ''], ['Ritmo ou zona', w.zone], ['Observação', w.note]] : [['Esporte', w.title], ['Observação', w.note]];
+  return `${head(capital(fmtData(dia)), esc(w.title))}
+  <div class="panel">${L.filter(x => x[1]).map(([l, v]) => `<div class="between small"><span class="muted">${l}</span><b>${esc(v)}</b></div>`).join('')}</div>
+  ${dia === S.day ? `<button class="btn block" data-a="sheet" data-k="reg">${ic('plus', 18)} Registrar ${run ? 'corrida' : 'treino'}</button>` : ''}
+  <button class="btn ghost block" data-a="mudardia" data-i="${s.i}">${ic('edit', 15)} Mudar este dia</button>`; };
 SH.day = s => { const w = S.week[s.i], dia = dataDaSemana(s.i);
   const T = [['musc', 'Musculação', 'dumbbell'], ['run', 'Corrida', 'shoe'], ['sport', 'Outro esporte', 'ball'], ['rest', 'Descanso', 'moon']];
   return `${head(capital(fmtData(dia)), esc(w.title))}

@@ -324,10 +324,10 @@ function treinoSemana() {
   <div class="between"><div><p class="eb">Semana de ${fmtCurta(seg0)} a ${fmtCurta(somaDias(seg0, 6))}</p><p class="h1">Plano da semana</p></div>${S.weekEdited ? '<span class="chip acc">Editado por você</span>' : plano ? '<span class="chip good">Sugerido pelo coach</span>' : ''}</div>
   ${!plano ? `<div class="panel soft"><p class="h3">Ainda sem plano.</p><p class="small muted">Responda 6 perguntas e o coach sugere a semana. Depois você muda o que quiser, dia a dia.</p><button class="btn" data-a="ana">Montar meu plano</button></div>` : ''}
   ${coach}
-  <p class="small muted">Toque em um dia para mudar o treino, trocar de dia ou deixar livre.</p>
+  <p class="small muted">Toque no treino para abrir. O lápis muda o treino do dia, troca de dia ou deixa livre.</p>
   <div class="stack">${S.week.map((w, i) => { const icn = { musc: 'dumbbell', run: 'shoe', sport: 'ball', rest: 'moon' }[w.type], dia = dataDaSemana(i), h = S.hist[dia] || {}, done = h.trained || (dia === S.day && w.type === 'musc' && S.done[w.key]);
-    return `<button class="row ${dia === S.day ? 'today' : ''} ${done ? 'done' : ''}" data-a="openday" data-i="${i}"><span class="day"><small>${w.d}</small><b>${N_dataObj(dia).getDate()}</b></span>
-      <span style="min-width:0"><span class="t">${esc(w.title)}</span><span class="s">${done ? 'Feito' : esc(w.det || '')}${w.note ? ' · ' + esc(w.note) : ''}</span></span><span class="tile" style="width:36px;height:36px">${ic(done ? 'tick' : icn, 18)}</span></button>`; }).join('')}</div>
+    return `<div class="dayrow"><button class="row ${dia === S.day ? 'today' : ''} ${done ? 'done' : ''}" data-a="openday" data-i="${i}"><span class="day"><small>${w.d}</small><b>${N_dataObj(dia).getDate()}</b></span>
+      <span style="min-width:0"><span class="t">${esc(w.title)}</span><span class="s">${done ? 'Feito' : esc(w.det || '')}${w.note ? ' · ' + esc(w.note) : ''}</span></span><span class="tile" style="width:36px;height:36px">${ic(done ? 'tick' : icn, 18)}</span></button><button class="sq" data-a="mudardia" data-i="${i}" aria-label="Mudar ${w.d}: ${esc(w.title)}">${ic('edit', 15)}</button></div>`; }).join('')}</div>
   <div class="hrow"><button class="btn ghost sm" data-a="sheet" data-k="wklist">${ic('dumbbell', 15)} Meus treinos</button><button class="btn ghost sm" data-a="ana">${S.ana ? 'Refazer anamnese' : 'Anamnese'}</button>${S.weekEdited && S.weekOrig ? `<button class="btn ghost sm" data-a="weekreset">Restaurar sugestão</button>` : ''}</div>`;
 }
 function fcMax() { const a = S.ana || {}; return Number(a.fcmax) || (a.age ? Math.round(208 - .7 * a.age) : 0); }
