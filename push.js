@@ -36,21 +36,43 @@ async function tokenFirebase(cfg) {
   return firebase.messaging().getToken({ vapidKey: cfg.vapidKey, serviceWorkerRegistration: reg });
 }
 
+/** Espera uma promessa por no máximo ms; se passar disso, falha com a mensagem dada. */
+function comPrazo(p, ms, msg) { return Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error(msg)), ms))]); }
+const AJUDA_PERMISSAO = IOS ? 'Abra Ajustes do iPhone › Notificações › Tá Pago e permita.'
+  : 'No Android, abra Configurações › Apps › Tá Pago (ou Chrome, se abriu pelo navegador) › Notificações e permita. Depois volte aqui e toque de novo.';
+function etapaPush(t, erro) { PUSH.etapa = t; PUSH.erroAtivar = erro || null; if (S.sheet && S.sheet.k === 'notif') renderSheet(); }
+
 A['push-ativar'] = async () => {
+  if (PUSH.ativando) return;
   if (!pushSuportado()) { toast(IOS ? 'No iPhone, instale o app na tela de início para receber notificações.' : 'Este navegador não recebe notificações.', 6000); return; }
-  // O pedido de permissão precisa ser a primeira coisa depois do toque (exigência do iPhone)
-  const perm = await Notification.requestPermission();
-  if (perm !== 'granted') { toast('Sem permissão, o app não consegue avisar. Dá para liberar depois nos ajustes do aparelho.', 6000); renderSheet(); return; }
-  toast('Ativando notificações…');
-  const cfg = PUSH.cfg || await api('pushConfig', {});
-  PUSH.cfg = cfg;
-  if (!cfg.ativo) throw new Error('As notificações ainda não foram configuradas no servidor do grupo.');
-  const tok = await tokenFirebase(cfg);
-  if (!tok) throw new Error('O aparelho não devolveu o endereço de notificação. Tente de novo.');
-  const r = await api('registrarPush', { token_push: tok, plataforma: plataformaPush(), tipos: pushTiposLocais() });
-  lsSet('pushToken', tok); lsSet('pushTipos', r.tipos.join(',')); lsSet('pushVerif', N_iso(new Date()));
-  toast('Notificações ativadas neste aparelho.');
-  renderSheet(); renderTop(); if (S.tab === 'hoje') render();
+  PUSH.ativando = true;
+  try {
+    // O pedido de permissão precisa ser a primeira coisa depois do toque (exigência do iPhone)
+    let perm = Notification.permission;
+    if (perm !== 'granted') {
+      const pedido = Notification.requestPermission();
+      etapaPush('Esperando você permitir no aviso do celular…');
+      perm = await comPrazo(pedido, 15000, 'O celular não mostrou o pedido de permissão. ' + AJUDA_PERMISSAO);
+    }
+    if (perm === 'denied') throw new Error('As notificações estão bloqueadas neste aparelho. ' + AJUDA_PERMISSAO);
+    if (perm !== 'granted') throw new Error('O pedido foi fechado sem resposta. Toque de novo e escolha Permitir.');
+    etapaPush('Ligando as notificações…');
+    const cfg = PUSH.cfg || await comPrazo(api('pushConfig', {}), 20000, 'O servidor demorou a responder. Tente de novo.');
+    PUSH.cfg = cfg;
+    if (!cfg.ativo) throw new Error('As notificações ainda não foram configuradas no servidor do grupo.');
+    if (!navigator.serviceWorker.controller) { try { await navigator.serviceWorker.register('sw.js'); } catch (e) { /* segue para o prazo abaixo */ } }
+    await comPrazo(navigator.serviceWorker.ready, 15000, 'O app ainda não terminou de instalar neste aparelho. Feche o Tá Pago, abra de novo e toque em Ativar.');
+    const tok = await comPrazo(tokenFirebase(cfg), 25000, 'O serviço de notificações do Google não respondeu. Confira a internet e tente de novo.');
+    if (!tok) throw new Error('O aparelho não devolveu o endereço de notificação. Tente de novo.');
+    const r = await comPrazo(api('registrarPush', { token_push: tok, plataforma: plataformaPush(), tipos: pushTiposLocais() }), 20000, 'O servidor demorou a responder. Tente de novo.');
+    lsSet('pushToken', tok); lsSet('pushTipos', r.tipos.join(',')); lsSet('pushVerif', N_iso(new Date()));
+    etapaPush(null);
+    toast('Notificações ativadas neste aparelho.');
+    renderTop(); if (S.tab === 'hoje') render();
+  } catch (e) {
+    console.error('push-ativar', PUSH.etapa, e);
+    etapaPush(null, e.message || 'Não deu para ativar. Tente de novo.');
+  } finally { PUSH.ativando = false; if (S.sheet && S.sheet.k === 'notif') renderSheet(); }
 };
 A['push-tipo'] = async (d, el) => {
   const tok = lsGet('pushToken'); if (!tok) return;
@@ -82,7 +104,7 @@ function secaoPush() {
       ? `<div class="note"><span>No iPhone, as notificações só funcionam com o app <b>instalado na tela de início</b> (iOS 16.4 ou mais novo).</span></div><button class="btn block" data-a="instalar">Como instalar</button>`
       : '<div class="note"><span>Este navegador não recebe notificações. No Android, use o Chrome; no computador, Chrome, Edge ou Safari.</span></div>';
   }
-  if (Notification.permission === 'denied') return `<div class="note warn"><span>As notificações estão bloqueadas para o Tá Pago neste aparelho. ${IOS ? 'Libere em <b>Ajustes do iPhone › Notificações › Tá Pago</b>.' : 'Libere nas configurações do app ou do site (cadeado ao lado do endereço).'}</span></div>`;
+  if (Notification.permission === 'denied') return `<div class="note warn"><span>As notificações estão bloqueadas para o Tá Pago neste aparelho. ${IOS ? 'Libere em <b>Ajustes do iPhone › Notificações › Tá Pago</b>.' : 'No Android, abra Configurações › Apps › Tá Pago (ou Chrome, se abriu pelo navegador) › Notificações e permita. No computador, use o cadeado ao lado do endereço.'}</span></div>`;
   if (tok && Notification.permission === 'granted') {
     const tipos = pushTiposLocais(), nomes = (PUSH.cfg && PUSH.cfg.tipos) || { gols: 'Gol no clássico', var: 'VAR chamado', desafios: 'Desafios', treino: 'Treino do dia, às 7h', habitos: 'Hábitos pendentes, às 21h', placar: 'Placar da rodada, domingo às 19h', resenha: 'Posts e comentários na resenha' };
     if (!PUSH.cfg) carregarPushConfig();
@@ -94,7 +116,8 @@ function secaoPush() {
   if (!PUSH.cfg) { carregarPushConfig(); return PUSH.erro ? `<div class="note warn"><span>${esc(PUSH.erro)}</span></div>` : '<p class="small muted">Carregando…</p>'; }
   if (!PUSH.cfg.ativo) return `<div class="note"><span>As notificações ainda não foram ligadas no servidor do grupo.${me().admin ? ' Veja "Notificações" no guia de implantação (uns 10 minutos, uma vez só).' : ' Peça para quem administra o grupo.'}</span></div>`;
   return `<p class="small">Receba no celular: gol do seu time, VAR chamado, ${MANO_ON ? 'desafios, ' : ''}o treino do dia${HABITOS_ON ? ', hábitos pendentes à noite' : ''} e o placar no domingo. Você escolhe quais depois.</p>
-    <button class="btn block" data-a="push-ativar">${ic('bell', 16)} Ativar notificações</button>`;
+    ${PUSH.erroAtivar ? `<div class="note warn"><span>${esc(PUSH.erroAtivar)}</span></div>` : ''}
+    <button class="btn block" data-a="push-ativar" ${PUSH.ativando ? 'disabled' : ''}>${ic('bell', 16)} ${PUSH.ativando ? esc(PUSH.etapa || 'Ativando…') : PUSH.erroAtivar ? 'Tentar de novo' : 'Ativar notificações'}</button>`;
 }
 
 /** Uma vez por dia: confirma o token (o Firebase pode trocá-lo) ou limpa se a permissão foi retirada. */
