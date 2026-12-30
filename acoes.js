@@ -538,7 +538,7 @@ function aplicarRota() {
   const cv = h.match(/convite=([A-Za-z0-9]+)/);
   if (cv) { if (!S.sessao) S.login = { modo: 'novo', convite: cv[1].toUpperCase() }; return; }
   const [tab, sub] = h.split('/');
-  if (SCR[tab]) { S.tab = tab; if (tab === 'racha' && sub) S.rv = sub === 'liga' ? 'liga' : sub; if (tab === 'treino' && sub) S.tv = sub; if (tab === 'dieta' && sub) S.dv = sub; }
+  if (SCR[tab]) { S.tab = tab; if (tab === 'racha' && sub) S.rv = sub === 'liga' ? 'campeonato' : sub; if (tab === 'treino' && sub) S.tv = sub; if (tab === 'dieta' && sub) S.dv = sub; }
   history.replaceState(null, '', location.pathname);
 }
 window.addEventListener('hashchange', () => { aplicarRota(); render(false); });

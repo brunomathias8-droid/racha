@@ -84,7 +84,7 @@ const S = {
   // sessão e controle
   sessao: null, fila: [], ultimaSinc: 0, sincronizando: false, online: navigator.onLine, estadoBase: 0, estadoEnviado: '',
   // tela
-  tab: 'hoje', dv: 'hoje', tv: 'semana', rv: 'classico', sheet: null, q: [], overOpen: false,
+  tab: 'hoje', dv: 'hoje', tv: 'semana', rv: 'campeonato', sheet: null, q: [], overOpen: false,
   comboOpen: null, comboQ: '', editWk: false, rf: { q: '', meal: 'all', fit: false, x: false, sort: 'fit' }, rlim: 20, restT: null,
   carica: null, fotos: {}, iaOcupada: false, login: null
 };

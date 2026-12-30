@@ -54,6 +54,11 @@ Quem calcula os pontos é o servidor, pela tabela acima (`N_oficial` em `nucleo.
 
 A partir de 04/01/2027, cada gol custa 100 pontos por integrante do time (`N_GOL_POR_INTEGRANTE`): time de 2, gol a 200; time de 3, gol a 300. Antes disso, era 1 gol a cada 100 pontos (80 no modo competitivo). A rodada vai de segunda a domingo.
 
+## Campeonato e Clássico
+
+- **Campeonato (individual):** a disputa principal. 12 semanas, de 04/01 a 28/03/2027 (`N_CAMP_INICIO`, `N_CAMP_SEMANAS`). Ranking por pontos; empate: semanas perfeitas, dias com treino, maior sequência de semanas perfeitas, quem chegou primeiro à pontuação (`N_campeonato`).
+- **Clássico (times):** extra. Rodadas fechadas do campeonato; ordem por vitórias, saldo de gols, gols feitos e semanas perfeitas do time (`N_classicoTemporada`).
+
 ## Resultados
 
 Peso, % de gordura, massa muscular e cintura, registrados pela pessoa (Perfil › Resultados ou o cartão na tela Hoje). **Só a própria pessoa vê**: os dados ficam no estado pessoal, não vão para o grupo. Registrar medidas dá XP, não pontos para o time.

@@ -166,4 +166,55 @@ function N_placar(eventos, regras, segunda, tam) {
   return { pts: pts, A: Math.floor(pts.A / gA), B: Math.floor(pts.B / gB), gol: gA, golA: gA, golB: gB };
 }
 
-if (typeof module !== 'undefined') module.exports = { N_PONTOS: N_PONTOS, N_LIMITES: N_LIMITES, N_habsLance: N_habsLance, N_oficial: N_oficial, N_HABITOS_PADRAO: N_HABITOS_PADRAO, N_HABITOS_CONTAM: N_HABITOS_CONTAM, N_regras: N_regras, N_gol: N_gol, N_GOL_POR_INTEGRANTE: N_GOL_POR_INTEGRANTE, N_habConta: N_habConta, N_calc: N_calc, N_pts: N_pts, N_dataObj: N_dataObj, N_iso: N_iso, N_somaDias: N_somaDias, N_diasEntre: N_diasEntre, N_segunda: N_segunda, N_rodada: N_rodada, N_placar: N_placar, N_lances: N_lances, N_diasTreino: N_diasTreino, N_soTreino: N_soTreino, N_ptsEsporte: N_ptsEsporte, N_ptsMusc: N_ptsMusc, N_exigeFoto: N_exigeFoto, N_inicioCiclo: N_inicioCiclo };
+/* ---------- Campeonato individual (a disputa principal) e temporada do Clássico ---------- */
+/* 12 semanas, de segunda 04/01/2027 a domingo 28/03/2027. */
+var N_CAMP_INICIO = N_SO_TREINO_DESDE, N_CAMP_SEMANAS = 12;
+function N_campFim() { return N_somaDias(N_CAMP_INICIO, N_CAMP_SEMANAS * 7 - 1); }
+/* Lances do campeonato até o dia "ate" (inclusive), já com o limite de 1 treino por dia e o bônus de semana perfeita. */
+function N_lancesCamp(eventos, regras, ate) {
+  var fim = ate && ate < N_campFim() ? ate : N_campFim();
+  return N_lances(eventos.filter(function (e) { return !e.excluido && e.day >= N_CAMP_INICIO && e.day <= fim; }), regras);
+}
+/**
+ * Classificação individual. Ordem: pontos; empate → mais semanas perfeitas → mais dias com treino →
+ * maior sequência de semanas perfeitas → quem chegou primeiro à pontuação (último lance que pontuou mais cedo).
+ */
+function N_campeonato(eventos, regras, ids, ate) {
+  var t = {};
+  ids.forEach(function (id) { t[id] = { id: id, pts: 0, perfeitas: 0, dias: 0, maiorSeq: 0, chegou: '', _d: {}, _p: {} }; });
+  N_lancesCamp(eventos, regras, ate).forEach(function (e) {
+    var x = t[e.who], p; if (!x) return;
+    p = N_pts(e, regras); if (p <= 0) return;
+    x.pts += p;
+    var k = e.day + ' ' + (e.t || ''); if (k > x.chegou) x.chegou = k;
+    if (e.kind === 'semana') x._p[N_segunda(e.day)] = true; else if (N_ehTreino(e)) x._d[e.day] = true;
+  });
+  var lista = Object.keys(t).map(function (id) {
+    var x = t[id], seq = 0;
+    x.dias = Object.keys(x._d).length; x.perfeitas = Object.keys(x._p).length;
+    for (var s = N_CAMP_INICIO, n = 0; n < N_CAMP_SEMANAS; s = N_somaDias(s, 7), n++) { seq = x._p[s] ? seq + 1 : 0; if (seq > x.maiorSeq) x.maiorSeq = seq; }
+    delete x._d; delete x._p; return x;
+  });
+  return lista.sort(function (a, b) {
+    return b.pts - a.pts || b.perfeitas - a.perfeitas || b.dias - a.dias || b.maiorSeq - a.maiorSeq ||
+      (a.chegou && b.chegou ? (a.chegou < b.chegou ? -1 : a.chegou > b.chegou ? 1 : 0) : 0);
+  });
+}
+/**
+ * Temporada do Clássico: só rodadas fechadas até "ate". Ordem: vitórias; empate → saldo de gols → gols feitos → semanas perfeitas do time.
+ * tam: { A, B } pessoas em cada time (preço do gol).
+ */
+function N_classicoTemporada(eventos, regras, tam, ate) {
+  var r = { A: { time: 'A', v: 0, e: 0, d: 0, gols: 0, contra: 0, perfeitas: 0 }, B: { time: 'B', v: 0, e: 0, d: 0, gols: 0, contra: 0, perfeitas: 0 } }, rodadas = [];
+  for (var s = N_CAMP_INICIO, n = 0; n < N_CAMP_SEMANAS && N_somaDias(s, 6) < ate; s = N_somaDias(s, 7), n++) {
+    var p = N_placar(eventos, regras, s, tam);
+    rodadas.push({ segunda: s, A: p.A, B: p.B });
+    r.A.gols += p.A; r.A.contra += p.B; r.B.gols += p.B; r.B.contra += p.A;
+    if (p.A > p.B) { r.A.v++; r.B.d++; } else if (p.B > p.A) { r.B.v++; r.A.d++; } else { r.A.e++; r.B.e++; }
+  }
+  N_lancesCamp(eventos, regras, ate).forEach(function (e) { if (e.kind === 'semana' && r[e.team] && N_somaDias(N_segunda(e.day), 6) < ate) r[e.team].perfeitas++; });
+  var ordem = [r.A, r.B].sort(function (a, b) { return b.v - a.v || (b.gols - b.contra) - (a.gols - a.contra) || b.gols - a.gols || b.perfeitas - a.perfeitas; });
+  return { times: r, ordem: ordem, rodadas: rodadas };
+}
+
+if (typeof module !== 'undefined') module.exports = { N_PONTOS: N_PONTOS, N_LIMITES: N_LIMITES, N_habsLance: N_habsLance, N_oficial: N_oficial, N_HABITOS_PADRAO: N_HABITOS_PADRAO, N_HABITOS_CONTAM: N_HABITOS_CONTAM, N_regras: N_regras, N_gol: N_gol, N_GOL_POR_INTEGRANTE: N_GOL_POR_INTEGRANTE, N_habConta: N_habConta, N_calc: N_calc, N_pts: N_pts, N_dataObj: N_dataObj, N_iso: N_iso, N_somaDias: N_somaDias, N_diasEntre: N_diasEntre, N_segunda: N_segunda, N_rodada: N_rodada, N_placar: N_placar, N_lances: N_lances, N_diasTreino: N_diasTreino, N_soTreino: N_soTreino, N_ptsEsporte: N_ptsEsporte, N_ptsMusc: N_ptsMusc, N_exigeFoto: N_exigeFoto, N_inicioCiclo: N_inicioCiclo, N_CAMP_INICIO: N_CAMP_INICIO, N_CAMP_SEMANAS: N_CAMP_SEMANAS, N_campFim: N_campFim, N_campeonato: N_campeonato, N_classicoTemporada: N_classicoTemporada };

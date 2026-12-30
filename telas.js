@@ -107,7 +107,7 @@ function scrHoje() {
       ${S.carica ? `<button class="link" data-a="sheet" data-k="card">Ver meu card</button>` : `<button class="link" data-a="photo">${ic('camera', 15)} Colocar minha foto no card</button>`}
     </div>
   </div>
-  ${RACHA_ON ? board() : ''}
+  ${RACHA_ON ? cardCampeonato() + board() : ''}
   ${treinoRow || temDieta() || prox || HABITOS_ON ? sec('Lances de hoje') : ''}
   <div class="stack">
     ${treinoRow}
@@ -392,8 +392,8 @@ function scrHabitos() {
 /* ============ DISPUTA (chave interna: racha) ============ */
 function scrRacha() {
     return `<div class="between"><div><p class="eb">Grupo · ${S.members.length} jogador${S.members.length === 1 ? '' : 'es'}</p><p class="h1">${esc(nomeGrupo())}</p></div><button class="ib" data-a="sheet" data-k="group" aria-label="Regras do grupo">${ic('gear')}</button></div>
-  ${seg('rv', [['classico', 'Clássico'], ['liga', 'Liga'], ['mano', 'Mano a mano'], ['resenha', 'Resenha']])}
-  ${({ classico: rachaClassico, liga: rachaTemporada, mano: rachaMano, resenha: rachaResenha })[S.rv]()}`;
+  ${seg('rv', [['campeonato', 'Campeonato'], ['classico', 'Clássico'], ['mano', 'Mano a mano'], ['resenha', 'Resenha']])}
+  ${(({ campeonato: rachaCampeonato, classico: rachaClassico, mano: rachaMano, resenha: rachaResenha })[S.rv] || rachaCampeonato)()}`;
 }
 function timeline() {
   let tA = 0, tB = 0; const GA = GOAL('A'), GB = GOAL('B');
@@ -421,27 +421,43 @@ function rachaClassico() {
   <div class="between">${sec('Lance a lance')}${tl.length ? `<button class="btn ghost sm" data-a="narrate">${ic('play', 14)} Narrar</button>` : ''}</div>
   <div class="tl" id="tl">${tl.map(({ e, ep, goal, sc }, i) => { const cab = e.day !== dia ? `<p class="eb" style="margin:6px 0 0">${rotuloDia(e.day)}</p>` : ''; dia = e.day;
     return `${cab}<div class="ev ${goal ? 'goal' : ''} ${e.pending ? 'pend' : ''}" style="--i:${tl.length - 1 - i}"><span class="tm">${e.t}</span>${av(person(e.who), 28)}<span>${goal ? `<span class="goaltag">GOL ${sc}</span>` : ''}<b>${nomeDe(e.who)}</b> ${esc(e.txt)} ${evChip(e)}${e.var === 'aberto' ? ' <span class="evc var">VAR</span>' : e.var === 'anulado' ? ' <span class="evc bad">anulado</span>' : ''}</span><span class="pp ${ep ? '' : 'zero'}">+${ep}</span></div>`; }).join('') || '<div class="note"><span>Nenhum lance nesta rodada ainda. O primeiro treino abre o placar.</span></div>'}</div>
+  ${classicoTemporada()}
   <button class="btn ghost block" data-a="sheet" data-k="rules">Como os pontos viram gols</button>`;
 }
-function rachaTemporada() {
-  const atual = semanaAtual(), ini = segunda(inicioCiclo()), rods = [];
-  for (let s = atual, n = 0; s >= ini && n < 10; s = somaDias(s, -7), n++) rods.push(s);
-  const res = rods.map(s => ({ s, p: placarAtual(s), r: rodadaN(s) }));
-  const fechadas = res.filter(x => x.s < atual), vit = { A: 0, B: 0, E: 0 };
-  fechadas.forEach(x => { if (x.p.A > x.p.B) vit.A++; else if (x.p.B > x.p.A) vit.B++; else vit.E++; });
-  const art = S.members.map(m => ({ m, pts: rods.reduce((a, s) => a + ptsOf(m.id, s), 0), gols: 0 })).sort((a, b) => b.pts - a.pts);
-  const ult = fechadas[0], mvp = ult ? S.members.map(m => ({ m, p: ptsOf(m.id, ult.s) })).sort((a, b) => b.p - a.p)[0] : null;
-  return `<p class="small muted">Cada rodada vai de segunda a domingo. Os times podem ser sorteados de novo a qualquer momento; cada lance conta para o time em que a pessoa estava quando fez.</p>
-  <div class="panel hero"><p class="eb" style="color:var(--hero-mut)">Temporada · ${fechadas.length} rodada${fechadas.length === 1 ? '' : 's'} fechada${fechadas.length === 1 ? '' : 's'}</p>
-    <div class="between"><div><p class="h3">${esc(teamName('A'))}</p><p class="big" style="font-size:36px">${vit.A}</p></div><span class="tiny" style="color:var(--hero-mut)">vitórias · ${vit.E} empate${vit.E === 1 ? '' : 's'}</span><div style="text-align:right"><p class="h3">${esc(teamName('B'))}</p><p class="big" style="font-size:36px">${vit.B}</p></div></div></div>
-  ${mvp && mvp.p ? `<div class="row" style="cursor:default">${av(person(mvp.m.id), 44)}<span><span class="t">Craque da rodada ${ult.r}: ${nomeDe(mvp.m.id)}</span><span class="s">${mvp.p} pts na rodada passada</span></span><span class="tile">${ic('trophy', 18)}</span></div>` : ''}
-  ${sec('Rodadas')}
-  <div class="panel tbwrap"><table class="tb"><thead><tr><th>#</th><th>Semana</th><th>${esc(teamShort('A'))}</th><th>${esc(teamShort('B'))}</th><th></th></tr></thead><tbody>
-  ${res.map(x => `<tr class="${x.s === atual ? 'us' : ''}"><td>${x.r}</td><td>${fmtCurta(x.s)}–${fmtCurta(somaDias(x.s, 6))}</td><td><b>${x.p.A}</b></td><td><b>${x.p.B}</b></td><td class="tiny">${x.s === atual ? 'ao vivo' : x.p.A > x.p.B ? esc(teamShort('A')) : x.p.B > x.p.A ? esc(teamShort('B')) : 'empate'}</td></tr>`).join('')}</tbody></table></div>
-  ${sec('Artilharia da temporada')}
-  <div class="panel tbwrap"><table class="tb"><thead><tr><th>#</th><th>Jogador</th><th>Time</th><th>Pts</th></tr></thead><tbody>
-  ${art.map((x, i) => `<tr class="${x.m.id === 'u' ? 'us' : ''}"><td>${i + 1}</td><td>${nomeDe(x.m.id)}</td><td>${esc(teamShort(x.m.team))}</td><td><b>${x.pts}</b></td></tr>`).join('')}</tbody></table>
-  <p class="tiny muted">Soma das últimas ${rods.length} rodadas.</p></div>`;
+function rachaCampeonato() {
+  const h = hoje(), ini = N_CAMP_INICIO, fim = N_campFim(), antes = h < ini, acabou = h > fim;
+  const rk = N_campeonato(S.events, regras(), S.members.map(m => m.id), h), pos = rk.findIndex(x => x.id === 'u'), eu = rk[pos], acima = pos > 0 ? rk[pos - 1] : null;
+  const sem = antes ? 0 : Math.min(N_CAMP_SEMANAS, N_rodada(h, ini));
+  const ult = !antes && semanaAtual() > ini ? somaDias(semanaAtual(), -7) : null;
+  const craque = ult ? S.members.map(m => ({ m, p: ptsOf(m.id, ult) })).sort((a, b) => b.p - a.p)[0] : null;
+  const linha = antes ? `Começa segunda, ${fmtCurta(ini)}. Todo mundo sai do zero.` : !eu ? '' : acima ? `${acima.pts - eu.pts} pts atrás de ${nomeDe(acima.id)}` : eu.pts ? (acabou ? 'Você é o campeão.' : 'Você lidera o campeonato.') : 'Ninguém pontuou ainda.';
+  return `<div class="panel hero"><p class="eb" style="color:var(--hero-mut)">${antes ? `Campeonato · ${N_CAMP_SEMANAS} semanas, de ${fmtCurta(ini)} a ${fmtCurta(fim)}` : acabou ? `Campeonato encerrado em ${fmtCurta(fim)}` : `Campeonato · semana ${sem} de ${N_CAMP_SEMANAS} · termina ${fmtCurta(fim)}`}</p>
+    <div class="between"><div><p class="big" style="font-size:44px">${eu && !antes ? (pos + 1) + 'º' : '—'}</p><p class="small">${linha}</p></div><div style="text-align:right"><p class="big" style="font-size:36px">${eu ? eu.pts : 0}</p><span class="tiny" style="color:var(--hero-mut)">pontos seus</span></div></div></div>
+  ${craque && craque.p ? `<div class="row" style="cursor:default">${av(person(craque.m.id), 44)}<span><span class="t">Craque da semana passada: ${nomeDe(craque.m.id)}</span><span class="s">${craque.p} pts</span></span><span class="tile">${ic('trophy', 18)}</span></div>` : ''}
+  ${sec('Classificação')}
+  <div class="panel tbwrap"><table class="tb"><thead><tr><th>#</th><th>Jogador</th><th>Pts</th><th>Sem. perfeitas</th><th>Dias</th></tr></thead><tbody>
+  ${rk.map((x, i) => `<tr class="${x.id === 'u' ? 'us' : ''}"><td>${i + 1}</td><td>${nomeDe(x.id)}</td><td><b>${x.pts}</b></td><td>${x.perfeitas}</td><td>${x.dias}</td></tr>`).join('')}</tbody></table>
+  <p class="tiny muted">Empate em pontos: fica na frente quem tem mais semanas perfeitas, depois mais dias com treino, depois a maior sequência de semanas perfeitas e, por último, quem chegou primeiro à pontuação.</p></div>
+  <button class="btn ghost block" data-a="sheet" data-k="rules">Como funciona a pontuação</button>`;
+}
+/* Temporada do Clássico (dentro da aba Clássico): vitórias dos times nas rodadas fechadas do campeonato. */
+function classicoTemporada() {
+  if (hoje() <= N_somaDias(N_CAMP_INICIO, 6)) return '';
+  const T = N_classicoTemporada(S.events, regras(), { A: tamTime('A'), B: tamTime('B') }, hoje()), A = T.times.A, B = T.times.B;
+  if (!T.rodadas.length) return '';
+  const lin = x => `<tr><td>${esc(teamName(x.time))}</td><td><b>${x.v}</b></td><td>${x.e}</td><td>${x.gols - x.contra > 0 ? '+' : ''}${x.gols - x.contra}</td><td>${x.gols}</td></tr>`;
+  return `${sec('Temporada do Clássico')}
+  <div class="panel tbwrap"><table class="tb"><thead><tr><th>Time</th><th>V</th><th>E</th><th>Saldo</th><th>Gols</th></tr></thead><tbody>${T.ordem.map(lin).join('')}</tbody></table>
+  <p class="tiny muted">${T.rodadas.length} rodada${T.rodadas.length === 1 ? '' : 's'} fechada${T.rodadas.length === 1 ? '' : 's'}. Empate em vitórias: saldo de gols, depois gols feitos, depois semanas perfeitas do time.</p>
+  <table class="tb"><tbody>${T.rodadas.slice().reverse().map(r => `<tr><td>${fmtCurta(r.segunda)}–${fmtCurta(somaDias(r.segunda, 6))}</td><td><b>${r.A} × ${r.B}</b></td><td class="tiny">${r.A > r.B ? esc(teamShort('A')) : r.B > r.A ? esc(teamShort('B')) : 'empate'}</td></tr>`).join('')}</tbody></table></div>`;
+}
+/* Cartão do campeonato na tela Hoje, com o mesmo peso do placar do Clássico. */
+function cardCampeonato() {
+  const h = hoje(), antes = h < N_CAMP_INICIO, rk = N_campeonato(S.events, regras(), S.members.map(m => m.id), h), pos = rk.findIndex(x => x.id === 'u'), eu = rk[pos], acima = pos > 0 ? rk[pos - 1] : null;
+  const sub = antes ? `Começa segunda, ${fmtCurta(N_CAMP_INICIO)}, e vai até ${fmtCurta(N_campFim())}.` : !eu ? '' : acima ? `${acima.pts - eu.pts} pts atrás de ${nomeDe(acima.id)}.` : eu.pts ? 'Você lidera.' : 'Ninguém pontuou ainda.';
+  return `<button class="panel hero" data-a="go" data-tab="racha" data-rv="campeonato" style="text-align:left;width:100%;display:flex;justify-content:space-between;align-items:center;gap:12px" aria-label="Ver o campeonato">
+    <span style="min-width:0"><span class="eb" style="color:var(--hero-mut);display:block">Campeonato${antes ? '' : ` · semana ${Math.min(N_CAMP_SEMANAS, N_rodada(h, N_CAMP_INICIO))} de ${N_CAMP_SEMANAS}`}</span><span class="h3" style="display:block">${antes ? '12 semanas, cada um por si' : eu ? `Você é ${pos + 1}º de ${rk.length} · ${eu.pts} pts` : ''}</span><span class="small" style="display:block">${sub}</span></span>
+    <span class="tile">${ic('trophy', 20)}</span></button>`;
 }
 function metricaDe(c, who) {
   const evs = N_lances(S.events, regras()).filter(e => e.who === who && e.day >= c.inicio && e.day <= c.fim);
