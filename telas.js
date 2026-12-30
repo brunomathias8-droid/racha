@@ -396,10 +396,13 @@ function scrRacha() {
   ${(({ campeonato: rachaCampeonato, classico: rachaClassico, mano: rachaMano, resenha: rachaResenha })[S.rv] || rachaCampeonato)()}`;
 }
 function timeline() {
-  let tA = 0, tB = 0; const GA = GOAL('A'), GB = GOAL('B');
-  return evRodada().map(e => { const t = e.team, bA = Math.floor(tA / GA), bB = Math.floor(tB / GB), ep = effPts(e);
+  let tA = 0, tB = 0; const GA = GOAL('A'), GB = GOAL('B'), perf = { A: {}, B: {} }, seg = semanaAtual();
+  const golsDe = (t, p) => Math.floor(p / (t === 'A' ? GA : GB)) + N_golExtra(Object.keys(perf[t]).length, tamTime(t), seg);
+  return evRodada().map(e => { const t = e.team, bA = golsDe('A', tA), bB = golsDe('B', tB), ep = effPts(e);
     if (t === 'A') tA += ep; else if (t === 'B') tB += ep;
-    return { e, ep, goal: Math.floor(tA / GA) > bA || Math.floor(tB / GB) > bB, sc: `${Math.floor(tA / GA)} × ${Math.floor(tB / GB)}` }; });
+    if (e.kind === 'semana' && perf[t]) perf[t][e.who] = true;
+    const nA = golsDe('A', tA), nB = golsDe('B', tB);
+    return { e, ep, goal: nA > bA || nB > bB, sc: `${nA} × ${nB}` }; });
 }
 function evChip(e) {
   if (e.kind === 'semana') return '';
@@ -417,7 +420,7 @@ function rachaClassico() {
   <div class="grid2"><div class="stack" style="gap:5px">${bar(GA - nA, GA, 'var(--tA)')}<span class="tiny muted"><b class="num" style="color:var(--fg)">${teamPts('A')}</b> pts · faltam ${nA} pro gol</span></div>
   <div class="stack" style="gap:5px">${bar(GB - nB, GB, 'var(--tB)')}<span class="tiny muted"><b class="num" style="color:var(--fg)">${teamPts('B')}</b> pts · faltam ${nB} pro gol</span></div></div>
   <div class="teams"><div class="col">${col('A')}</div><div class="col">${col('B')}</div></div>
-  ${N_soTreino(hoje()) ? `<div class="note"><span><b>Semana perfeita:</b> ${diasSemana('u') >= N_META_SEMANA ? `você fechou os ${N_META_SEMANA} dias e garantiu +${N_BONUS_SEMANA} pts.` : `você treinou em ${diasSemana('u')} de ${N_META_SEMANA} dias. Quem chega a ${N_META_SEMANA} ganha +${N_BONUS_SEMANA} pts.`}</span></div>` : ''}
+  ${N_soTreino(hoje()) ? `<div class="note"><span><b>Semana perfeita:</b> ${diasSemana('u') >= N_META_SEMANA ? `você fechou os ${N_META_SEMANA} dias e garantiu +${N_BONUS_SEMANA} pts.` : `você treinou em ${diasSemana('u')} de ${N_META_SEMANA} dias. Quem chega a ${N_META_SEMANA} ganha +${N_BONUS_SEMANA} pts.`} ${(() => { const meu = S.members.filter(m => m.team === myTeam()), ok = meu.filter(m => diasSemana(m.id) >= N_META_SEMANA).length; return meu.length ? (ok >= meu.length ? 'Todo o seu time fechou: +1 gol extra.' : `Se os ${meu.length} do seu time fecharem, o time ganha 1 gol extra (${ok} já fechou${ok === 1 ? '' : 'aram'}).`) : ''; })()}</span></div>` : ''}
   <div class="between">${sec('Lance a lance')}${tl.length ? `<button class="btn ghost sm" data-a="narrate">${ic('play', 14)} Narrar</button>` : ''}</div>
   <div class="tl" id="tl">${tl.map(({ e, ep, goal, sc }, i) => { const cab = e.day !== dia ? `<p class="eb" style="margin:6px 0 0">${rotuloDia(e.day)}</p>` : ''; dia = e.day;
     return `${cab}<div class="ev ${goal ? 'goal' : ''} ${e.pending ? 'pend' : ''}" style="--i:${tl.length - 1 - i}"><span class="tm">${e.t}</span>${av(person(e.who), 28)}<span>${goal ? `<span class="goaltag">GOL ${sc}</span>` : ''}<b>${nomeDe(e.who)}</b> ${esc(e.txt)} ${evChip(e)}${e.var === 'aberto' ? ' <span class="evc var">VAR</span>' : e.var === 'anulado' ? ' <span class="evc bad">anulado</span>' : ''}</span><span class="pp ${ep ? '' : 'zero'}">+${ep}</span></div>`; }).join('') || '<div class="note"><span>Nenhum lance nesta rodada ainda. O primeiro treino abre o placar.</span></div>'}</div>

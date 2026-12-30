@@ -52,7 +52,7 @@ Hábitos não contam no placar (`N_HABITOS_CONTAM = false` em `nucleo.js`): são
 
 Quem calcula os pontos é o servidor, pela tabela acima (`N_oficial` em `nucleo.js`): o que o aparelho manda como pontuação é ignorado.
 
-A partir de 04/01/2027, cada gol custa 100 pontos por integrante do time (`N_GOL_POR_INTEGRANTE`): time de 2, gol a 200; time de 3, gol a 300. Antes disso, era 1 gol a cada 100 pontos (80 no modo competitivo). A rodada vai de segunda a domingo.
+A partir de 04/01/2027, cada gol custa 100 pontos por integrante do time (`N_GOL_POR_INTEGRANTE`): time de 2, gol a 200; time de 3, gol a 300. Se todos os integrantes do time fecham a semana perfeita na rodada, o time ganha 1 gol extra (`N_golExtra`). Antes disso, era 1 gol a cada 100 pontos (80 no modo competitivo). A rodada vai de segunda a domingo.
 
 ## Campeonato e Clássico
 
