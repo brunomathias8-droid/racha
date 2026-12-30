@@ -66,7 +66,7 @@ function semanaVazia() { return DIAS.map(d => ({ d, type: 'rest', title: 'Descan
 function estadoPessoalNovo(nome) {
   return {
     v: 1, theme: 'c', start: hoje(), day: hoje(),
-    user: { name: nome || '', lvl: 1, xp: 0, streak: 0, freezes: 1, base: null },
+    user: { name: nome || '', lvl: 1, xp: 0, streak: 0, seqSemanas: true, base: null },
     goals: null, dietMeta: null, meals: [], log: [], logMeal: 'extra', flags: {},
     habits: HAB_PADRAO.map(h => ({ ...h, val: 0, streak: 0, wk: [0, 0, 0, 0, 0, 0], photo: null })),
     week: semanaVazia(), weekOrig: null, weekEdited: false, W: novosTreinos(), active: 'A', sess: {}, done: {}, sug: {}, rest: 90,
@@ -336,16 +336,17 @@ function fecharDiaVazio(dia) {
   habAtivos().forEach(x => { x.streak = 0; x.wk = [...(x.wk || []).slice(-5), 0]; });
   guardarResumoDia(dia);
 }
+/* Sequência em semanas seguidas: no domingo, a semana com N_META_SEMANA dias de treino soma 1; abaixo disso, zera.
+   Antes contava dias seguidos, com cartão verde para proteger. Quem vem dessa versão começa do zero. */
 function sequencia(dia) {
-  const u = S.user, h = S.hist[dia] || {};
-  if (h.active) u.streak = (u.streak || 0) + 1;
-  else if (u.freezes > 0 && u.streak > 0) { u.freezes--; h.freeze = true; }
-  else u.streak = 0;
-  if (diaIdx(dia) === 6) { // domingo: semana completa ganha cartão verde
-    let tr = 0, pl = 0; for (let i = 0; i < 7; i++) { const x = S.hist[somaDias(dia, -i)] || {}; if (x.trained) tr++; if (x.planned) pl++; }
-    if (pl && tr >= pl) u.freezes = Math.min(3, (u.freezes || 0) + 1);
-  }
+  const u = S.user;
+  if (!u.seqSemanas) { u.streak = 0; u.seqSemanas = true; }
+  if (diaIdx(dia) !== 6) return;
+  let tr = 0; for (let i = 0; i < 7; i++) if ((S.hist[somaDias(dia, -i)] || {}).trained) tr++;
+  u.streak = tr >= N_META_SEMANA ? (u.streak || 0) + 1 : 0;
 }
+const seqAtual = () => S.user.seqSemanas ? (S.user.streak || 0) : 0;
+const seqTexto = n => `${n} semana${n === 1 ? '' : 's'} seguida${n === 1 ? '' : 's'}`;
 function virarDia() {
   const h = hoje();
   if (!S.day) S.day = h;
@@ -408,7 +409,7 @@ const ATTR = {
   RIT: { n: 'Ritmo', what: 'Quanto seu pace e seu volume de corrida evoluíram em relação a você mesmo.', up: ['Corra pelo menos 2 vezes por semana para o app medir sua evolução de pace.', 'Rodagens leves (Z2) melhoram o pace sem custar recuperação.'] },
   FOR: { n: 'Força', what: 'Quanto suas cargas progrediram, comparadas com o seu próprio histórico.', up: ['Registre todas as séries com carga e repetições: série não registrada não conta.', 'Subir 2,5 kg quando completar todas as repetições já gera progressão.'] },
   RES: { n: 'Resistência', what: 'Quanto volume de treino você sustenta por semana.', up: ['Beach tennis, futebol e corrida também contam minutos.', 'Uma sessão longa (60 min ou mais) por semana já sobe este atributo.'] },
-  CON: { n: 'Consistência', what: 'Quanto você cumpre o plano de treino, sem olhar para carga ou velocidade.', up: ['Assiduidade vale mais que performance.', 'Cartões verdes protegem a sequência num dia ruim. Semana completa dá um cartão.'] },
+  CON: { n: 'Consistência', what: 'Quanto você cumpre o plano de treino, sem olhar para carga ou velocidade.', up: ['Assiduidade vale mais que performance.', `Cada semana com ${N_META_SEMANA} dias de treino soma 1 na sua sequência.`] },
   NUT: { n: 'Nutrição', what: 'Quanto você segue o plano alimentar da sua nutricionista.', up: ['Envie a dieta em PDF: sem plano, este atributo não sobe.', 'Registrar até o que saiu do plano conta para "refeições registradas".'] },
   HAB: { n: 'Hábitos', what: 'Quanto dos hábitos que você escolheu você realmente cumpre.', up: [...(RACHA_ON && N_HABITOS_CONTAM ? ['Dia perfeito vale +15 pts para o time.'] : []), 'Hábitos pequenos (2 minutos) são os mais fáceis de manter.'] },
 };
@@ -438,11 +439,10 @@ function calcAttrs() {
   const lim14 = somaDias(J.h, -14), lim56 = somaDias(J.h, -56); let chs = [];
   Object.values(S.loads).forEach(l => { const nw = l.filter(x => x[0] > lim14).map(x => x[1]), od = l.filter(x => x[0] <= lim14 && x[0] > lim56).map(x => x[1]); if (nw.length && od.length) chs.push(Math.max(...nw) / Math.max(...od) - 1); });
   const fch = chs.length ? chs.reduce((a, x) => a + x, 0) / chs.length : null, temMusc = Object.keys(S.loads).length > 0;
-  const sets = soma(h => h.sets), setsPlan = soma(h => h.setsPlan), prs = soma(h => h.prs);
+  const sets = soma(h => h.sets), setsPlan = soma(h => h.setsPlan);
   P.FOR = [
-    ['Progressão de carga', fch === null ? (temMusc ? 'Precisa de 2 semanas de registros para comparar' : 'Nenhuma carga registrada') : `${fch >= 0 ? '+' : ''}${fmt(fch * 100, 1)}% de força estimada em ${chs.length} exercício${chs.length > 1 ? 's' : ''}`, fch === null ? (temMusc ? .4 : 0) : clamp(.4 + fch * 6, 0, 1), .5],
-    ['Séries feitas vs. planejadas', `${sets} de ${setsPlan} séries`, pc(sets, setsPlan), .3],
-    ['Recordes pessoais no período', `${prs} recorde${prs === 1 ? '' : 's'} (máximo considerado: 5)`, pc(prs, 5), .2]];
+    ['Progressão de carga', fch === null ? (temMusc ? 'Precisa de 2 semanas de registros para comparar' : 'Nenhuma carga registrada') : `${fch >= 0 ? '+' : ''}${fmt(fch * 100, 1)}% de força estimada em ${chs.length} exercício${chs.length > 1 ? 's' : ''}`, fch === null ? (temMusc ? .4 : 0) : clamp(.4 + fch * 6, 0, 1), .6],
+    ['Séries feitas vs. planejadas', `${sets} de ${setsPlan} séries`, pc(sets, setsPlan), .4]];
   // RES
   const min = soma(h => h.min), metaMin = S.ana && S.ana.days && S.ana.time ? S.ana.days * S.ana.time : 180, minSem = min / J.semanas;
   const longas = soma(h => h.longas), longasMeta = Math.max(1, Math.round(J.semanas));
@@ -455,7 +455,7 @@ function calcAttrs() {
   for (let w = 0; w < Math.floor(J.n / 7); w++) { let t = 0, p = 0; for (let i = 0; i < 7; i++) { const x = H(somaDias(J.h, -(w * 7 + i))); if (x.trained) t++; if (x.planned) p++; } semTot++; if (p && t >= p) semOk++; }
   P.CON = [
     ['Dias treinados vs. planejados', `${tr} de ${pl} dias`, pc(tr, pl), .6],
-    ['Sequência atual', `${S.user.streak} de 14 dias`, pc(S.user.streak, 14), .25],
+    ['Sequência atual', `${seqTexto(seqAtual())} (máximo considerado: 4)`, pc(seqAtual(), 4), .25],
     ['Semanas completas', semTot ? `${semOk} de ${semTot} semanas sem faltar treino` : 'Conta a partir da primeira semana fechada', semTot ? pc(semOk, semTot) : .5, .15]];
   // NUT
   const dDiet = J.dias.filter(d => H(d).diet || (d === J.h && temDieta())).length, mac = soma(h => h.macros) + (S.flags.macros && !H(J.h).macros ? 1 : 0), prot = soma(h => h.prot);
@@ -489,7 +489,7 @@ function posDe(a) { const mx = Math.max(a.RIT, a.FOR, a.CON); if (a.RIT === mx &
 function me() {
   const A = attrsAgora(), attrs = {}; KS.forEach(k => attrs[k] = A[k].nota);
   const m = S.members.find(x => x.id === 'u') || { team: 'A', foto: {} };
-  return { ...m, id: 'u', name: S.user.name || m.name || 'Você', lvl: S.user.lvl, xp: S.user.xp, xpNext: xpNext(S.user.lvl), streak: S.user.streak, freezes: S.user.freezes, attrs, ovr: ovrOf(attrs), pos: posDe(attrs) };
+  return { ...m, id: 'u', name: S.user.name || m.name || 'Você', lvl: S.user.lvl, xp: S.user.xp, xpNext: xpNext(S.user.lvl), streak: seqAtual(), attrs, ovr: ovrOf(attrs), pos: posDe(attrs) };
 }
 function memberAttrs(m) { if (m.id === 'u') return me().attrs; if (m.attrs) return m.attrs; const o = m.ovr || 55; const r = {}; KS.forEach(k => r[k] = o); return r; }
 const person = id => id === 'u' ? me() : { ...mem(id), attrs: memberAttrs(mem(id)), ovr: mem(id).ovr || ovrOf(memberAttrs(mem(id))) };

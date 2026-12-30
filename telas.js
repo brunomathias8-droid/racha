@@ -89,7 +89,7 @@ function scrHoje() {
   const r = rem(), bp = temDieta() ? bestPick() : null, prox = S.meals.find(m => !m.done);
   let treinoRow = '';
   if (w.type === 'musc' && W[k]) treinoRow = `<button class="row ${done ? 'done' : ''}" data-a="gotreino" data-v="${k}"><span class="tile">${ic('dumbbell')}</span>
-      <span><span class="t">${done ? esc(W[k].name) + ' concluído' : esc(W[k].name + ' · ' + W[k].sub)}</span><span class="s">${RACHA_ON ? (done ? '+50 pts pro ' + esc(teamName(myTeam())) : `${W[k].ex.length} exercícios · vale +50 pts pro time`) : (done ? 'Treino pago' : `${W[k].ex.length} exercícios`)}</span></span><span class="chev">${ic(done ? 'tick' : 'chev', 18)}</span></button>`;
+      <span><span class="t">${done ? esc(W[k].name) + ' concluído' : esc(W[k].name + ' · ' + W[k].sub)}</span><span class="s">${RACHA_ON ? (done ? '+' + N_ptsMusc(S.day) + ' pts pro ' + esc(teamName(myTeam())) : `${W[k].ex.length} exercícios · vale +${N_ptsMusc(S.day)} pts pro time`) : (done ? 'Treino pago' : `${W[k].ex.length} exercícios`)}</span></span><span class="chev">${ic(done ? 'tick' : 'chev', 18)}</span></button>`;
   else if (w.type === 'run') treinoRow = `<button class="row ${ran ? 'done' : ''}" data-a="sheet" data-k="run"><span class="tile">${ic('shoe')}</span><span><span class="t">${ran ? 'Corrida registrada' : esc(w.title)}</span><span class="s">${ran ? (RACHA_ON ? `+${N_ptsEsporte(S.day)} pts pro time` : 'Treino pago') : esc(w.det || '') + (RACHA_ON ? ` · vale +${N_ptsEsporte(S.day)} pts` : '')}</span></span><span class="chev">${ic(ran ? 'tick' : 'chev', 18)}</span></button>`;
   else if (w.type === 'sport') treinoRow = `<button class="row ${hd0.sport ? 'done' : ''}" data-a="sheet" data-k="sport" data-v="${esc(SPORTS.some(x => x.n === w.title) ? w.title : 'Outro')}"><span class="tile">${ic('ball')}</span><span><span class="t">${esc(w.title)}</span><span class="s">${hd0.sport ? 'Registrado' : (RACHA_ON ? `Registre a duração · vale +${N_ptsEsporte(S.day)} pts` : 'Registre a duração')}</span></span><span class="chev">${ic('chev', 18)}</span></button>`;
   else if (!S.ana) treinoRow = `<button class="row" data-a="ana"><span class="tile">${ic('dumbbell')}</span><span><span class="t">Monte seu plano de treino</span><span class="s">6 perguntas e o coach sugere a semana</span></span><span class="chev">${ic('chev', 18)}</span></button>`;
@@ -103,7 +103,7 @@ function scrHoje() {
     <div class="me-info">
       <p class="eb">Nível ${u.lvl} · ${TIERN[tierOf(u.lvl)]}</p>
       <div class="stack" style="gap:4px">${bar(u.xp, u.xpNext, 'var(--accent)')}<span class="tiny muted num">${u.xp}/${u.xpNext} XP</span></div>
-      <div class="me-stats"><span class="c-bad">${ic('flame', 16)}<b>${u.streak}</b>&nbsp;dia${u.streak === 1 ? '' : 's'}</span><span class="c-good">${ic('card', 16)}<b>${u.freezes}</b>&nbsp;${u.freezes === 1 ? 'cartão verde' : 'cartões verdes'}</span></div>
+      <div class="me-stats"><button class="link c-bad" data-a="seqinfo" style="display:inline-flex;align-items:center;gap:4px">${ic('flame', 16)}<b>${u.streak}</b>&nbsp;${u.streak === 1 ? 'semana seguida' : 'semanas seguidas'}</button></div>
       ${S.carica ? `<button class="link" data-a="sheet" data-k="card">Ver meu card</button>` : `<button class="link" data-a="photo">${ic('camera', 15)} Colocar minha foto no card</button>`}
     </div>
   </div>
@@ -253,7 +253,7 @@ function treinoSessao() {
   if (S.done[k]) { const d = S.done[k];
     return `<div class="panel center"><p class="eb">${esc(w.name)} · ${esc(w.sub)}</p><p class="display c-good">Treino concluído</p>
       ${d.photo ? `<span class="chip good">${ic('camera', 14)} foto enviada como evidência</span>` : ''}
-      <div class="grid3 num" style="width:100%"><div class="stat"><span class="eb">Volume</span><b>${fmt(d.vol)}</b><span class="tiny muted">kg</span></div><div class="stat"><span class="eb">Séries</span><b>${d.sets}</b></div><div class="stat"><span class="eb">PRs</span><b class="c-acc">${d.prs}</b></div></div>
+      <div class="grid2 num" style="width:100%"><div class="stat"><span class="eb">Volume</span><b>${fmt(d.vol)}</b><span class="tiny muted">kg</span></div><div class="stat"><span class="eb">Séries</span><b>${d.sets}</b></div></div>
       <div class="qa" style="justify-content:center">${RACHA_ON ? '<button class="btn ghost" data-a="go" data-tab="racha" data-rv="resenha">Ver na resenha</button>' : ''}<button class="btn ghost" data-a="sheet" data-k="wklist">Outro treino</button></div></div>`; }
   const sug = S.sug[k] || {};
   return `
@@ -268,10 +268,10 @@ function treinoSessao() {
   </div>
   ${!w.ex.length ? `<div class="note"><span>Treino vazio. Toque em <b>Editar</b> para adicionar exercícios.</span></div>` : ''}
   ${w.ex.some(e => !e.kg && e.unit !== 's' && !/corporal/i.test(e.m)) ? `<div class="note"><span><b>Primeiro treino?</b> Escreva a carga que você usou em cada série. A partir dela o app acompanha sua evolução e sugere quando subir.</span></div>` : ''}
-  ${w.ex.map((e, i) => { const st = ss[i], u = e.unit === 's' ? 'Seg' : 'Reps', best = melhorDe(e.n); return `
+  ${w.ex.map((e, i) => { const st = ss[i], u = e.unit === 's' ? 'Seg' : 'Reps'; return `
   <div class="panel">
     <div class="exh"><button class="exthumb" data-a="sheet" data-k="ex" data-i="${i}" aria-label="Ver execução de ${esc(e.n)}">${thumb(e, i)}</button>
-      <div style="min-width:0;display:flex;flex-direction:column;gap:3px"><p class="h3">${i + 1}. ${esc(e.n)}</p><p class="tiny muted">Meta: ${e.sets} × ${e.reps}${e.unit === 's' ? ' s' : ''}${e.kg ? ' · ' + fmt(e.kg, e.kg % 1 ? 1 : 0) + ' kg' : ''} · ${esc(e.mus)}${best ? ` · recorde ${fmt(best, 0)} kg estimados` : ''}</p>
+      <div style="min-width:0;display:flex;flex-direction:column;gap:3px"><p class="h3">${i + 1}. ${esc(e.n)}</p><p class="tiny muted">Meta: ${e.sets} × ${e.reps}${e.unit === 's' ? ' s' : ''}${e.kg ? ' · ' + fmt(e.kg, e.kg % 1 ? 1 : 0) + ' kg' : ''} · ${esc(e.mus)}</p>
       ${sug[e.n] ? `<span class="chip acc" style="align-self:flex-start;padding:3px 8px">Coach: suba para ${fmt(sug[e.n], sug[e.n] % 1 ? 1 : 0)} kg</span>` : ''}
       <button class="link" data-a="sheet" data-k="ex" data-i="${i}" style="font-size:12px">${e.anim ? 'Ver execução' : 'Ver dicas de execução'}</button></div><span></span></div>
     ${comboHTML(i, st)}
@@ -279,8 +279,7 @@ function treinoSessao() {
     ${st.sets.map((s, j) => `<div class="setgrid ${s.done ? 'done' : ''}"><span class="n">${j + 1}</span>
       <input class="in" id="kg-${i}-${j}" inputmode="decimal" value="${s.kg || ''}" placeholder="0" data-i="kg" data-ex="${i}" data-s="${j}" aria-label="Carga série ${j + 1}">
       <input class="in" id="rp-${i}-${j}" inputmode="numeric" value="${s.reps}" data-i="reps" data-ex="${i}" data-s="${j}" aria-label="${u} série ${j + 1}">
-      <button class="ck ${s.done ? 'on' : ''} ${s.pr ? 'pr' : ''}" data-a="set" data-ex="${i}" data-s="${j}" aria-label="Concluir série ${j + 1}">${s.pr ? 'PR' : ic('tick', 18, 2.4)}</button></div>`).join('')}
-    ${st.prs ? `<span class="chip acc" style="align-self:flex-start">Recorde pessoal · +FOR</span>` : ''}
+      <button class="ck ${s.done ? 'on' : ''}" data-a="set" data-ex="${i}" data-s="${j}" aria-label="Concluir série ${j + 1}">${ic('tick', 18, 2.4)}</button></div>`).join('')}
   </div>`; }).join('')}
   <button class="btn block" data-a="sheet" data-k="finish">Encerrar treino</button>`;
 }
@@ -375,7 +374,7 @@ function scrHabitos() {
   return `
   <div class="panel">
     <div class="between"><div><p class="eb">Hoje</p><div class="big">${dn}<span class="muted" style="font-size:24px">/${act.length}</span></div></div>
-    <div class="stack" style="align-items:flex-end"><span class="chip">${ic('flame', 14)} ${S.user.streak} dia${S.user.streak === 1 ? '' : 's'} seguidos</span><button class="chip" data-a="greencard">${ic('card', 14)} ${S.user.freezes} ${S.user.freezes === 1 ? 'cartão verde' : 'cartões verdes'}</button></div></div>
+    <div class="stack" style="align-items:flex-end"><button class="chip" data-a="seqinfo">${ic('flame', 14)} ${seqTexto(seqAtual())}</button></div></div>
     ${bar(dn, act.length || 1, 'var(--good)')}
     <p class="small muted">${act.length && dn === act.length ? (RACHA_ON && N_HABITOS_CONTAM ? 'Dia perfeito. +15 pts pro time.' : 'Dia perfeito.') : (RACHA_ON && N_HABITOS_CONTAM ? 'Dia perfeito vale +15 pts pro time e sobe o HAB do seu card.' : 'Dia perfeito sobe o HAB do seu card.')}</p>
   </div>

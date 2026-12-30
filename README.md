@@ -41,11 +41,10 @@ Passo a passo para colocar no ar: [IMPLANTAR.md](IMPLANTAR.md).
 
 | Lance | Pts |
 |---|---|
-| Treino de musculação | 50 |
-| Corrida ou qualquer outro esporte | 50 |
-| Semana perfeita: 5 dias com treino na rodada | 50 |
+| Dia com treino (musculação, corrida ou outro esporte), 1 por dia | 30 |
+| Semana perfeita: 6 dias com treino na rodada | 50 |
 
-Vale para lances a partir de 04/01/2027 (`N_SO_TREINO_DESDE` em `nucleo.js`), quando o ciclo recomeça na rodada 1. A foto ou o print do treino é obrigatório. Conta 1 musculação e 1 corrida ou esporte por dia. O bônus é calculado a partir dos lances, não gravado: se o VAR anular um treino e a pessoa ficar abaixo de 5 dias, ele sai. Dieta e recorde pessoal não pontuam.
+Vale para lances a partir de 04/01/2027 (`N_SO_TREINO_DESDE` em `nucleo.js`), quando o ciclo recomeça na rodada 1. A foto ou o print do treino é obrigatório. Conta 1 treino por dia, de qualquer tipo. O bônus é calculado a partir dos lances, não gravado: se o VAR anular um treino e a pessoa ficar abaixo de 6 dias, ele sai. Dieta não pontua. O recorde pessoal saiu do app.
 
 Antes dessa data: musculação 50, recorde pessoal 10 (até 3), corrida ou esporte 35, refeição no plano 5 (até 5 por dia), dia nos macros 25.
 

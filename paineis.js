@@ -278,11 +278,11 @@ SH.finish = s => { const k = S.active, w = W[k], r = resumoSessao(k), need = exi
   return `${head(esc(w.name + ' · ' + w.sub), 'Fechar o treino')}
   ${fotoTreino(s, 'wkphoto', 'wk', 'Foto do treino', 'Foto na academia ou print do relógio')}
   ${notaPrint(s)}
-  ${r.sets ? `<div class="grid3 num"><div class="stat"><span class="eb">Séries</span><b>${r.sets}</b></div><div class="stat"><span class="eb">Volume</span><b>${fmt(r.vol)}</b><span class="tiny muted">kg</span></div><div class="stat"><span class="eb">PRs</span><b class="c-acc">${r.prs}</b></div></div>`
+  ${r.sets ? `<div class="grid2 num"><div class="stat"><span class="eb">Séries</span><b>${r.sets}</b></div><div class="stat"><span class="eb">Volume</span><b>${fmt(r.vol)}</b><span class="tiny muted">kg</span></div></div>`
     : `<p class="small muted">Nenhuma série marcada. O treino conta do mesmo jeito; as séries só entram no volume e na evolução de carga.</p>`}
   <p class="eb">Duração</p><div class="chips">${[...new Set([30, 45, 60, 75, 90, s.min])].sort((a, b) => a - b).map(d => `<button class="chip ${s.min === d ? 'on' : ''}" data-a="fmin" data-v="${d}">${d} min</button>`).join('')}</div>
   ${RACHA_ON ? `<div class="between"><span class="small">Postar na resenha</span><button class="tog ${s.post !== false ? 'on' : ''}" data-a="togpost" aria-label="Postar na resenha" aria-pressed="${s.post !== false}"></button></div>` : ''}
-  <div class="note"><span>${RACHA_ON ? `Vale <b>+50 pts</b> pro ${esc(teamName(myTeam()))}${r.prs && !N_soTreino(S.day) ? ` e <b>+${Math.min(r.prs, 3) * 10}</b> pelos PRs` : ''}. ` : ''}XP: <b>+${120 + r.prs * 30}</b>.</span></div>
+  <div class="note"><span>${RACHA_ON ? `Vale <b>+${N_ptsMusc(S.day)} pts</b> pro ${esc(teamName(myTeam()))}. ` : ''}XP: <b>+120</b>.</span></div>
   <button class="btn block" data-a="finish" ${need ? 'disabled' : ''}>${need ? 'Envie a foto para concluir' : 'Concluir treino'}</button>`; };
 /* Quadro da foto ou do print. Fica no topo das telas de registro: é obrigatório e, quando a leitura do print está ligada, já preenche os números. */
 function fotoTreino(s, id, chave, titulo, dica) {
@@ -319,8 +319,8 @@ function regPadrao(s) {
   if (!s.rt) s.rt = (w.type === 'run' && w.rt) || 'Corrida livre';
   s.min = s.min || (W[s.wk] && W[s.wk].min) || 60; s.dur = s.dur || 60; s.pse = s.pse || 6;
 }
-/* Já há um lance desse tipo hoje? O placar conta 1 musculação e 1 corrida ou esporte por dia. */
-function jaRegistrou(t) { const h = S.hist[S.day] || {}; return t === 'musc' ? Object.keys(S.done).length > 0 : !!(h.runs || h.sport); }
+/* Já há treino hoje? O placar conta 1 treino por dia, de qualquer tipo. */
+function jaRegistrou() { return !!(S.hist[S.day] || {}).trained || Object.keys(S.done).length > 0; }
 SH.reg = s => { regPadrao(s); const need = exigeFoto() && !s.photo, ks = Object.keys(W);
   const km = parseFloat(String(s.km || '').replace(',', '.')), sec = parseTempo(s.tempo), ok = km > 0 && sec > 0;
   const series = s.t === 'musc' && W[s.wk] ? resumoSessao(s.wk).sets : 0;
@@ -335,8 +335,8 @@ SH.reg = s => { regPadrao(s); const need = exigeFoto() && !s.photo, ks = Object.
   ${s.t === 'run' ? `<div class="grid2">${inp('runkm', 'Distância (km) · opcional', s.km || '', 'inputmode="decimal" placeholder="Ex.: 8,2"')}${inp('runtempo', 'Tempo · opcional', s.tempo || '', 'inputmode="numeric" placeholder="4730 = 47:30" autocomplete="off"')}</div>
     <p class="small muted" id="runpace">${ok ? `Pace: <b>${pace(sec / km)}/km</b>` : 'Sem distância e tempo, a corrida conta do mesmo jeito, só não entra no seu pace.'}</p>` : ''}
   ${s.t === 'sport' ? `<p class="eb">Duração</p><div class="chips">${[...new Set([30, 45, 60, 90, 120, s.dur])].sort((a, b) => a - b).map(d => `<button class="chip ${s.dur === d ? 'on' : ''}" data-a="sdur" data-v="${d}">${d} min</button>`).join('')}</div>` : ''}
-  ${jaRegistrou(s.t) && N_soTreino(S.day) ? `<div class="note warn"><span>Você já registrou ${s.t === 'musc' ? 'uma musculação' : 'uma corrida ou esporte'} hoje. O placar conta 1 por dia, então este registro não soma pontos.</span></div>`
-    : RACHA_ON ? `<div class="note"><span>Vale <b>+${s.t === 'musc' ? 50 : N_ptsEsporte(S.day)} pts</b> pro ${esc(teamName(myTeam()))}.</span></div>` : ''}
+  ${jaRegistrou(s.t) && N_soTreino(S.day) ? `<div class="note warn"><span>Você já registrou um treino hoje. O placar conta 1 treino por dia, então este registro fica no seu histórico sem somar pontos.</span></div>`
+    : RACHA_ON ? `<div class="note"><span>Vale <b>+${s.t === 'musc' ? N_ptsMusc(S.day) : N_ptsEsporte(S.day)} pts</b> pro ${esc(teamName(myTeam()))}.</span></div>` : ''}
   <button class="btn block" data-a="regok" ${need ? 'disabled' : ''}>${need ? 'Envie a foto ou o print para registrar' : 'Registrar'}</button>`; };
 /* O teclado numérico do iPhone não tem ":". A pessoa digita só os números e os ":" entram sozinhos, da direita
    para a esquerda, como num cronômetro: 4730 → 47:30, 10512 → 1:05:12. Até 2 números valem minutos (47 = 47 min). */
@@ -377,22 +377,22 @@ SH.group = () => { const g = S.G || {}, R = regras(), adm = me().admin, dis = ad
   <div class="panel soft"><p class="small">Código: <b style="font-size:20px;letter-spacing:.08em">${esc(g.convite || '—')}</b></p><p class="tiny muted">Quem abrir o link entra direto na tela de primeiro acesso, com o código preenchido.</p>
   <div class="qa"><button class="btn sm" data-a="convidar">Mandar convite</button>${adm ? `<button class="btn ghost sm" data-a="novoconvite">Gerar código novo</button>` : ''}</div></div>`; };
 function tabelaPontos() {
-  const l = N_soTreino(hoje()) ? [['Treino de musculação', N_PTS_TREINO], ['Corrida ou qualquer outro esporte', N_PTS_TREINO], [`Semana perfeita (${N_META_SEMANA} dias com treino)`, N_BONUS_SEMANA]]
-    : [['Treino de musculação concluído', 50], ['Recorde pessoal (até 3 por treino)', 10], ['Corrida ou outro esporte', 35], ['Refeição dentro do plano (até 5 por dia)', 5], ['Dia dentro dos macros', 25]];
+  const l = N_soTreino(hoje()) ? [['Dia com treino (musculação, corrida ou outro esporte), 1 por dia', N_PTS_TREINO], [`Semana perfeita (${N_META_SEMANA} dias com treino)`, N_BONUS_SEMANA]]
+    : [['Treino de musculação concluído', 50], ['Corrida ou outro esporte', 35], ['Refeição dentro do plano (até 5 por dia)', 5], ['Dia dentro dos macros', 25]];
   if (N_HABITOS_CONTAM) l.push(['Cada hábito cumprido', 5], ['Dia perfeito de hábitos', 15]);
   return `<div class="panel tbwrap"><table class="tb"><thead><tr><th></th><th>Lance</th><th>Pts</th></tr></thead><tbody>${l.map(([n, p]) => `<tr><td></td><td>${n}</td><td>${p}</td></tr>`).join('')}</tbody></table></div>`;
 }
 SH.rules = () => `${head('Clássico', 'Como os pontos viram gols')}
   ${tabelaPontos()}
   <div class="stack small"><p><b>Cada 100 pontos do time = 1 gol.</b> O placar fecha domingo às 23:59.</p>
-  ${N_soTreino(hoje()) ? `<p><b>Limite por dia:</b> conta 1 musculação e 1 corrida ou esporte. O que passar disso fica no seu histórico, sem pontos.</p>
+  ${N_soTreino(hoje()) ? `<p><b>Limite por dia:</b> conta 1 treino por dia, de qualquer tipo. Um segundo treino no mesmo dia fica no seu histórico, sem pontos.</p>
   <p><b>Semana perfeita:</b> treinar em ${N_META_SEMANA} dias da rodada, com qualquer esporte. Dois treinos no mesmo dia contam como um dia.</p>
   <p><b>Dieta não conta no placar.</b> Continua valendo para o seu acompanhamento, o XP e o NUT do card.</p>`
-  : `<p><b>Novo ciclo na segunda, ${fmtCurta(N_SO_TREINO_DESDE)}:</b> só treino pontua. Musculação, corrida e qualquer esporte valem ${N_PTS_TREINO} (1 musculação e 1 corrida ou esporte por dia), e quem treinar em ${N_META_SEMANA} dias da rodada ganha +${N_BONUS_SEMANA} de semana perfeita. Foto ou print do treino passa a ser obrigatório. Dieta e recorde pessoal deixam de somar pontos. As rodadas recomeçam do 1.</p>`}
+  : `<p><b>Novo ciclo na segunda, ${fmtCurta(N_SO_TREINO_DESDE)}:</b> só treino pontua. Musculação, corrida e qualquer esporte valem ${N_PTS_TREINO} (1 treino por dia), e quem treinar em ${N_META_SEMANA} dias da rodada ganha +${N_BONUS_SEMANA} de semana perfeita. Foto ou print do treino passa a ser obrigatório. Dieta e recorde pessoal deixam de somar pontos. As rodadas recomeçam do 1.</p>`}
   ${N_soTreino(hoje()) ? '<p><b>Foto ou print obrigatório:</b> todo treino precisa de uma foto ou do print do relógio, do Strava ou do app Fitness.</p>' : `<p><b>Modo competitivo:</b> só pontua lance com evidência (foto enviada junto).${N_HABITOS_CONTAM ? ' Hábitos só contam se o grupo escolher e houver foto.' : ''} O gol cai para 80 pontos.</p>`}${N_HABITOS_CONTAM || !HABITOS_ON ? '' : '<p><b>Hábitos não contam no placar.</b> Continuam valendo para a sua sequência, o XP e o HAB do card.</p>'}
   <p><b>VAR:</b> qualquer jogador contesta um lance da rodada; se mais da metade do grupo votar para anular, os pontos saem.</p>
   <p><b>Atributos medem evolução.</b> Um iniciante que treina toda semana sobe tão rápido quanto um veterano.</p>
-  <p><b>Sem punição pesada:</b> perder um dia não zera nada. Cartões verdes protegem sua sequência.</p></div>`;
+  <p><b>Sequência:</b> conta semanas seguidas com ${N_META_SEMANA} dias de treino. Uma semana abaixo disso zera a contagem, mas não tira pontos de ninguém.</p></div>`;
 SH.newch = s => { const outros = S.members.filter(m => m.id !== 'u'); s.vs = s.vs || (outros[0] || {}).id; s.metric = s.metric || 'Dias de treino'; s.dias = s.dias || 7;
   return `${head('Mano a mano', 'Novo desafio')}<p class="eb">Contra quem</p><div class="chips">${outros.map(m => `<button class="chip ${s.vs === m.id ? 'on' : ''}" data-a="chvs" data-v="${m.id}">${esc(m.name)}</button>`).join('')}</div>
   <p class="eb">Métrica</p><div class="chips">${['Dias de treino', 'Km corridos', 'Pontos no racha', ...(N_HABITOS_CONTAM ? ['Dias perfeitos de hábitos'] : []), 'Volume levantado'].map(x => `<button class="chip ${s.metric === x ? 'on' : ''}" data-a="chm" data-v="${x}">${rotuloMetrica(x)}</button>`).join('')}</div>
