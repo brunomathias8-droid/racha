@@ -392,8 +392,8 @@ function scrHabitos() {
 /* ============ DISPUTA (chave interna: racha) ============ */
 function scrRacha() {
     return `<div class="between"><div><p class="eb">Grupo · ${S.members.length} jogador${S.members.length === 1 ? '' : 'es'}</p><p class="h1">${esc(nomeGrupo())}</p></div><button class="ib" data-a="sheet" data-k="group" aria-label="Regras do grupo">${ic('gear')}</button></div>
-  ${seg('rv', [['campeonato', 'Campeonato'], ['classico', 'Clássico'], ['mano', 'Mano a mano'], ['resenha', 'Resenha']])}
-  ${(({ campeonato: rachaCampeonato, classico: rachaClassico, mano: rachaMano, resenha: rachaResenha })[S.rv] || rachaCampeonato)()}`;
+  ${seg('rv', [['campeonato', 'Campeonato'], ['classico', 'Clássico'], ...(MANO_ON ? [['mano', 'Mano a mano']] : []), ['resenha', 'Resenha']])}
+  ${(({ campeonato: rachaCampeonato, classico: rachaClassico, ...(MANO_ON ? { mano: rachaMano } : {}), resenha: rachaResenha })[S.rv] || rachaCampeonato)()}`;
 }
 function timeline() {
   let tA = 0, tB = 0; const GA = GOAL('A'), GB = GOAL('B'), perf = { A: {}, B: {} }, seg = semanaAtual();
@@ -457,8 +457,8 @@ function rachaCampeonato() {
   ${craque && craque.p ? `<div class="row" style="cursor:default">${av(person(craque.m.id), 44)}<span><span class="t">Craque da semana passada: ${nomeDe(craque.m.id)}</span><span class="s">${craque.p} pts</span></span><span class="tile">${ic('trophy', 18)}</span></div>` : ''}
   ${sec('Classificação')}
   <div class="panel tbwrap"><table class="tb"><thead><tr><th>#</th><th>Jogador</th><th>Pts</th><th>Sem. perfeitas</th><th>Dias</th></tr></thead><tbody>
-  ${rk.map((x, i) => `<tr class="${x.id === 'u' ? 'us' : ''}"><td>${i + 1}</td><td>${nomeDe(x.id)}</td><td><b>${x.pts}</b></td><td>${x.perfeitas}</td><td>${x.dias}</td></tr>`).join('')}</tbody></table>
-  <p class="tiny muted">Empate em pontos: fica na frente quem tem mais semanas perfeitas, depois mais dias com treino, depois a maior sequência de semanas perfeitas e, por último, quem chegou primeiro à pontuação.</p></div>
+  ${rk.map((x, i) => `<tr class="${x.id === 'u' ? 'us' : ''}"><td>${i + 1}</td><td><button class="link" data-a="sheet" data-k="member" data-id="${x.id}" aria-label="Ver card e lances de ${nomeDe(x.id)}">${nomeDe(x.id)}</button></td><td><b>${x.pts}</b></td><td>${x.perfeitas}</td><td>${x.dias}</td></tr>`).join('')}</tbody></table>
+  <p class="tiny muted">Toque num nome para ver os lances da semana e chamar o VAR. Empate em pontos: fica na frente quem tem mais semanas perfeitas, depois mais dias com treino, depois a maior sequência de semanas perfeitas e, por último, quem chegou primeiro à pontuação.</p></div>
   <button class="btn ghost block" data-a="sheet" data-k="rules">Como funciona a pontuação</button>`;
 }
 /* Temporada do Clássico (dentro da aba Clássico): vitórias dos times nas rodadas fechadas do campeonato. */

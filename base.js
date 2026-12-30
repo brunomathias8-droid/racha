@@ -4,6 +4,8 @@
 const CFG = Object.assign({ api: '', intervaloSincSeg: 30, racha: true }, window.RACHA_CONFIG || {});
 const RACHA_ON = CFG.racha !== false;
 const HABITOS_ON = CFG.habitos !== false;
+/* Mano a mano (desafios entre duas pessoas). Saiu da Disputa em dez/2026; true traz de volta. Nada é apagado. */
+const MANO_ON = CFG.mano === true;
 const IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 const INSTALADO = () => window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
 const DIAS = ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom'];

@@ -57,6 +57,8 @@ A partir de 04/01/2027, cada gol custa 100 pontos por integrante do time (`N_GOL
 ## Campeonato e Clássico
 
 - **Campeonato (individual):** a disputa principal. 12 semanas, de 04/01 a 28/03/2027 (`N_CAMP_INICIO`, `N_CAMP_SEMANAS`). Ranking por pontos; empate: semanas perfeitas, dias com treino, maior sequência de semanas perfeitas, quem chegou primeiro à pontuação (`N_campeonato`).
+- **Mano a mano:** saiu da Disputa (`MANO_ON` em `base.js`; `mano: true` no `config.js` traz de volta).
+- **VAR:** sempre ligado. Qualquer jogador contesta um lance de outra pessoa na rodada atual, pelo card dela (toque no nome no Campeonato ou no Clássico). A votação fica aberta 24 h; anula com mais da metade de quem pode votar.
 - **Clássico (times):** extra. Rodadas fechadas do campeonato; ordem por vitórias, saldo de gols, gols feitos e semanas perfeitas do time (`N_classicoTemporada`).
 
 ## Resultados
