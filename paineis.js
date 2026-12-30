@@ -377,21 +377,21 @@ SH.group = () => { const g = S.G || {}, R = regras(), adm = me().admin, dis = ad
   <div class="panel soft"><p class="small">Código: <b style="font-size:20px;letter-spacing:.08em">${esc(g.convite || '—')}</b></p><p class="tiny muted">Quem abrir o link entra direto na tela de primeiro acesso, com o código preenchido.</p>
   <div class="qa"><button class="btn sm" data-a="convidar">Mandar convite</button>${adm ? `<button class="btn ghost sm" data-a="novoconvite">Gerar código novo</button>` : ''}</div></div>`; };
 function tabelaPontos() {
-  const l = N_soTreino(hoje()) ? [['Dia com treino (musculação, corrida ou outro esporte), 1 por dia', N_PTS_TREINO], [`Semana perfeita (${N_META_SEMANA} dias com treino)`, N_BONUS_SEMANA]]
-    : [['Treino de musculação concluído', 50], ['Corrida ou outro esporte', 35], ['Refeição dentro do plano (até 5 por dia)', 5], ['Dia dentro dos macros', 25]];
+  const l = [['Dia com treino (musculação, corrida ou outro esporte), 1 por dia', N_PTS_TREINO], [`Semana perfeita (${N_META_SEMANA} dias com treino)`, N_BONUS_SEMANA]];
   if (N_HABITOS_CONTAM) l.push(['Cada hábito cumprido', 5], ['Dia perfeito de hábitos', 15]);
   return `<div class="panel tbwrap"><table class="tb"><thead><tr><th></th><th>Lance</th><th>Pts</th></tr></thead><tbody>${l.map(([n, p]) => `<tr><td></td><td>${n}</td><td>${p}</td></tr>`).join('')}</tbody></table></div>`;
 }
 SH.rules = () => `${head('Clássico', 'Como os pontos viram gols')}
   ${tabelaPontos()}
-  <div class="stack small"><p><b>${N_soTreino(hoje()) ? `Cada gol custa ${N_GOL_POR_INTEGRANTE} pontos por integrante do time (2 pessoas: ${2 * N_GOL_POR_INTEGRANTE}; 3 pessoas: ${3 * N_GOL_POR_INTEGRANTE}). Se todo mundo do time fechar a semana perfeita, o time ganha 1 gol extra.` : 'Cada 100 pontos do time = 1 gol.'}</b> O placar fecha domingo às 23:59.</p>
-  ${N_soTreino(hoje()) ? `<p><b>Limite por dia:</b> conta 1 treino por dia, de qualquer tipo. Um segundo treino no mesmo dia fica no seu histórico, sem pontos.</p>
+  <div class="stack small">${N_soTreino(hoje()) ? '' : `<div class="note"><span><b>Estas regras valem a partir de segunda, ${fmtCurta(N_SO_TREINO_DESDE)}</b>, quando começam o Campeonato e as rodadas do zero. Até lá, os pontos ainda seguem as regras antigas.</span></div>`}
+  <p><b>Cada gol custa ${N_GOL_POR_INTEGRANTE} pontos por integrante do time</b> (2 pessoas: ${2 * N_GOL_POR_INTEGRANTE}; 3 pessoas: ${3 * N_GOL_POR_INTEGRANTE}). O placar fecha domingo às 23:59.</p>
+  <p><b>Gol extra:</b> se todo mundo do time fechar a semana perfeita, o time ganha 1 gol a mais.</p>
+  <p><b>Limite por dia:</b> conta 1 treino por dia, de qualquer tipo. Um segundo treino no mesmo dia fica no seu histórico, sem pontos.</p>
   <p><b>Semana perfeita:</b> treinar em ${N_META_SEMANA} dias da rodada, com qualquer esporte. Dois treinos no mesmo dia contam como um dia.</p>
-  <p><b>Dieta não conta no placar.</b> Continua valendo para o seu acompanhamento, o XP e o NUT do card.</p>`
-  : `<p><b>Novo ciclo na segunda, ${fmtCurta(N_SO_TREINO_DESDE)}:</b> só treino pontua. Musculação, corrida e qualquer esporte valem ${N_PTS_TREINO} (1 treino por dia), e quem treinar em ${N_META_SEMANA} dias da rodada ganha +${N_BONUS_SEMANA} de semana perfeita. Foto ou print do treino passa a ser obrigatório. Dieta e recorde pessoal deixam de somar pontos. As rodadas recomeçam do 1.</p>`}
-  ${N_soTreino(hoje()) ? '<p><b>Foto ou print obrigatório:</b> todo treino precisa de uma foto ou do print do relógio, do Strava ou do app Fitness.</p>' : `<p><b>Modo competitivo:</b> só pontua lance com evidência (foto enviada junto).${N_HABITOS_CONTAM ? ' Hábitos só contam se o grupo escolher e houver foto.' : ''} O gol cai para 80 pontos.</p>`}${N_HABITOS_CONTAM || !HABITOS_ON ? '' : '<p><b>Hábitos não contam no placar.</b> Continuam valendo para a sua sequência, o XP e o HAB do card.</p>'}
+  <p><b>Foto ou print obrigatório:</b> todo treino precisa de uma foto ou do print do relógio, do Strava ou do app Fitness.</p>
+  <p><b>Campeonato:</b> os mesmos pontos valem para a classificação individual, em 12 semanas.</p>
+  <p><b>Dieta não conta pontos.</b> Continua valendo para o seu acompanhamento.</p>${N_HABITOS_CONTAM || !HABITOS_ON ? '' : '<p><b>Hábitos não contam pontos.</b> Continuam valendo para o seu acompanhamento.</p>'}
   <p><b>VAR:</b> qualquer jogador contesta um lance da rodada; se mais da metade do grupo votar para anular, os pontos saem.</p>
-  <p><b>Atributos medem evolução.</b> Um iniciante que treina toda semana sobe tão rápido quanto um veterano.</p>
   <p><b>Sequência:</b> conta semanas seguidas com ${N_META_SEMANA} dias de treino. Uma semana abaixo disso zera a contagem, mas não tira pontos de ninguém.</p></div>`;
 SH.newch = s => { const outros = S.members.filter(m => m.id !== 'u'); s.vs = s.vs || (outros[0] || {}).id; s.metric = s.metric || 'Dias de treino'; s.dias = s.dias || 7;
   return `${head('Mano a mano', 'Novo desafio')}<p class="eb">Contra quem</p><div class="chips">${outros.map(m => `<button class="chip ${s.vs === m.id ? 'on' : ''}" data-a="chvs" data-v="${m.id}">${esc(m.name)}</button>`).join('')}</div>
