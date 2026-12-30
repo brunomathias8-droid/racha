@@ -22,6 +22,7 @@ function renderNav() {
 }
 const SCR = { hoje: scrHoje, dieta: scrDieta, treino: scrTreino, habitos: scrHabitos, racha: scrRacha };
 if (!RACHA_ON) delete SCR.racha;
+if (!HABITOS_ON) delete SCR.habitos;
 /* A sincronização redesenha a tela a cada 30 s: o campo em que a pessoa está digitando volta com o texto, o cursor e o teclado. */
 function campoEmFoco(root) {
   const a = document.activeElement;

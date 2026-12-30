@@ -9,7 +9,7 @@ const _scripts = {};
 
 function pushSuportado() { return 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window; }
 function plataformaPush() { return IOS ? 'iPhone' : /Android/.test(navigator.userAgent) ? 'Android' : 'computador'; }
-function pushTiposLocais() { const t = lsGet('pushTipos'); return (t === null ? 'gols,var,desafios,treino,habitos,placar' : t).split(',').filter(Boolean); }
+function pushTiposLocais() { const t = lsGet('pushTipos'); return (t === null ? 'gols,var,desafios,treino,habitos,placar' : t).split(',').filter(t => t && (HABITOS_ON || t !== 'habitos')); }
 
 function carregarPushConfig() {
   if (PUSH.cfg || PUSH.carregando || !navigator.onLine || !S.sessao) return;
@@ -87,13 +87,13 @@ function secaoPush() {
     const tipos = pushTiposLocais(), nomes = (PUSH.cfg && PUSH.cfg.tipos) || { gols: 'Gol no clássico', var: 'VAR chamado', desafios: 'Desafios', treino: 'Treino do dia, às 7h', habitos: 'Hábitos pendentes, às 21h', placar: 'Placar da rodada, domingo às 19h', resenha: 'Posts e comentários na resenha' };
     if (!PUSH.cfg) carregarPushConfig();
     return `<p class="small"><span class="chip good">ligadas</span> neste aparelho. Escolha o que quer receber:</p>
-      <div class="stack">${Object.keys(nomes).map(k => `<div class="between"><span class="small">${esc(nomes[k])}</span><button class="tog ${tipos.includes(k) ? 'on' : ''}" data-a="push-tipo" data-t="${k}" aria-pressed="${tipos.includes(k)}" aria-label="${esc(nomes[k])}"></button></div>`).join('')}</div>
+      <div class="stack">${Object.keys(nomes).filter(k => HABITOS_ON || k !== 'habitos').map(k => `<div class="between"><span class="small">${esc(nomes[k])}</span><button class="tog ${tipos.includes(k) ? 'on' : ''}" data-a="push-tipo" data-t="${k}" aria-pressed="${tipos.includes(k)}" aria-label="${esc(nomes[k])}"></button></div>`).join('')}</div>
       <div class="qa"><button class="btn sm" data-a="push-teste">Enviar um teste</button><button class="btn ghost sm" data-a="push-desligar">Desligar aqui</button></div>`;
   }
   if (!navigator.onLine) return '<div class="note"><span>Conecte-se à internet para ativar as notificações.</span></div>';
   if (!PUSH.cfg) { carregarPushConfig(); return PUSH.erro ? `<div class="note warn"><span>${esc(PUSH.erro)}</span></div>` : '<p class="small muted">Carregando…</p>'; }
   if (!PUSH.cfg.ativo) return `<div class="note"><span>As notificações ainda não foram ligadas no servidor do grupo.${me().admin ? ' Veja "Notificações" no guia de implantação (uns 10 minutos, uma vez só).' : ' Peça para quem administra o grupo.'}</span></div>`;
-  return `<p class="small">Receba no celular: gol do seu time, VAR chamado, desafios, o treino do dia, hábitos pendentes à noite e o placar no domingo. Você escolhe quais depois.</p>
+  return `<p class="small">Receba no celular: gol do seu time, VAR chamado, desafios, o treino do dia${HABITOS_ON ? ', hábitos pendentes à noite' : ''} e o placar no domingo. Você escolhe quais depois.</p>
     <button class="btn block" data-a="push-ativar">${ic('bell', 16)} Ativar notificações</button>`;
 }
 
@@ -103,6 +103,10 @@ async function revisarPush() {
   if (!tok || !S.sessao || !navigator.onLine || !pushSuportado()) return;
   if (Notification.permission !== 'granted') { try { await api('removerPush', { token_push: tok }); } catch (e) { /* ok */ } lsSet('pushToken', null); return; }
   const hojeIso = N_iso(new Date());
+  // Seção de hábitos escondida: tira o aviso das 21h deste aparelho no servidor (uma vez).
+  if (!HABITOS_ON && (lsGet('pushTipos') || 'habitos').split(',').includes('habitos')) {
+    try { const r = await api('preferenciasPush', { token_push: tok, tipos: pushTiposLocais() }); lsSet('pushTipos', r.tipos.join(',')); } catch (e) { /* tenta de novo na próxima abertura */ }
+  }
   if (lsGet('pushVerif') === hojeIso) return;
   try {
     const cfg = PUSH.cfg || await api('pushConfig', {});

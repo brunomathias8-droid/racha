@@ -3,6 +3,7 @@
 
 const CFG = Object.assign({ api: '', intervaloSincSeg: 30, racha: true }, window.RACHA_CONFIG || {});
 const RACHA_ON = CFG.racha !== false;
+const HABITOS_ON = CFG.habitos !== false;
 const IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 const INSTALADO = () => window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
 const DIAS = ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom'];
@@ -311,10 +312,12 @@ function sairLocal(msg) {
 }
 
 /* ============================== a virada do dia ============================== */
+/* Hábitos em uso. Com a seção escondida, a lista guardada fica intacta e nada dela entra nas contas do dia. */
+const habAtivos = () => HABITOS_ON ? S.habits : [];
 const habDone = h => h.type === 'count' ? h.val >= h.target : !!h.val;
 function hd(dia) { dia = dia || S.day; return S.hist[dia] || (S.hist[dia] = {}); }
 function fecharDia(dia) {
-  const h = hd(dia), act = S.habits, dn = act.filter(habDone).length, c = consumed();
+  const h = hd(dia), act = habAtivos(), dn = act.filter(habDone).length, c = consumed();
   h.hab = dn; h.habTot = act.length; h.perfect = act.length > 0 && dn === act.length;
   h.meals = S.meals.filter(m => m.done && !m.skip).length; h.mealsPlan = S.meals.length;
   h.diet = !!S.goals; h.macros = !!S.flags.macros; h.prot = !!(S.goals && c.p >= S.goals.p * .9); h.kcal = Math.round(c.kcal);
@@ -328,9 +331,9 @@ function fecharDia(dia) {
 }
 function fecharDiaVazio(dia) {
   const h = hd(dia), w = S.week[diaIdx(dia)];
-  h.hab = 0; h.habTot = S.habits.length; h.perfect = false; h.meals = 0; h.mealsPlan = S.meals.length; h.diet = !!S.goals; h.planned = !!(w && w.type !== 'rest');
+  h.hab = 0; h.habTot = habAtivos().length; h.perfect = false; h.meals = 0; h.mealsPlan = S.meals.length; h.diet = !!S.goals; h.planned = !!(w && w.type !== 'rest');
   if (w && w.type === 'musc' && W[w.key]) h.setsPlan = W[w.key].ex.reduce((a, e) => a + e.sets, 0);
-  S.habits.forEach(x => { x.streak = 0; x.wk = [...(x.wk || []).slice(-5), 0]; });
+  habAtivos().forEach(x => { x.streak = 0; x.wk = [...(x.wk || []).slice(-5), 0]; });
   guardarResumoDia(dia);
 }
 function sequencia(dia) {
@@ -368,7 +371,7 @@ function virarDia() {
 /* ============================== derivados ============================== */
 const consumed = () => S.log.reduce((a, i) => ({ kcal: a.kcal + i.kcal, p: a.p + i.p, c: a.c + i.c, f: a.f + i.f }), { kcal: 0, p: 0, c: 0, f: 0 });
 const rem = () => { const c = consumed(), g = S.goals || { kcal: 0, p: 0, c: 0, f: 0 }; return { kcal: g.kcal - c.kcal, p: g.p - c.p, c: g.c - c.c, f: g.f - c.f }; };
-const ovrOf = a => Math.round(Object.values(a).reduce((x, y) => x + y, 0) / 6);
+const ovrOf = a => Math.round(KS.reduce((x, k) => x + a[k], 0) / KS.length);
 const tierOf = l => l >= 35 ? 'especial' : l >= 20 ? 'ouro' : l >= 10 ? 'prata' : 'bronze';
 const TIERN = { bronze: 'Bronze', prata: 'Prata', ouro: 'Ouro', especial: 'Especial' };
 const xpNext = lvl => 600 + 40 * lvl;
@@ -395,7 +398,7 @@ function placarAtual(seg) { return N_placar(S.events.map(e => e), regras(), seg 
 const score = () => placarAtual();
 /* Semana perfeita: dias com treino valendo na rodada atual. */
 const diasSemana = id => N_diasTreino(evRodada(), regras(), id);
-const habitsPending = () => S.habits.filter(h => !habDone(h));
+const habitsPending = () => habAtivos().filter(h => !habDone(h));
 const temDieta = () => !!(S.goals && S.meals.length);
 
 /* ============================== atributos ============================== */
@@ -409,7 +412,7 @@ const ATTR = {
   NUT: { n: 'Nutrição', what: 'Quanto você segue o plano alimentar da sua nutricionista.', up: ['Envie a dieta em PDF: sem plano, este atributo não sobe.', 'Registrar até o que saiu do plano conta para "refeições registradas".'] },
   HAB: { n: 'Hábitos', what: 'Quanto dos hábitos que você escolheu você realmente cumpre.', up: [...(RACHA_ON && N_HABITOS_CONTAM ? ['Dia perfeito vale +15 pts para o time.'] : []), 'Hábitos pequenos (2 minutos) são os mais fáceis de manter.'] },
 };
-const KS = ['RIT', 'FOR', 'RES', 'CON', 'NUT', 'HAB'];
+const KS = ['RIT', 'FOR', 'RES', 'CON', 'NUT', 'HAB'].filter(k => HABITOS_ON || k !== 'HAB');
 const pc = (a, b) => b > 0 ? clamp(a / b, 0, 1) : 0;
 const e1rm = (kg, reps) => kg * (1 + Math.min(reps, 15) / 30);
 function janela() {
