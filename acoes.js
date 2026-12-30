@@ -287,7 +287,11 @@ const A = {
     closeSheet(); toast(meal === 'extra' ? 'Prato registrado' : dietaConta() ? 'Prato registrado · a foto vale como evidência' : 'Prato registrado'); addXP(15); checkMacros(); render(); },
   // treino
   coach: d => { if (d.v === 'ok') { Object.entries(S.sug).forEach(([k, x]) => Object.entries(x).forEach(([n, kg]) => { const e = W[k] && W[k].ex.find(y => y.n === n); if (e) e.kg = kg; })); S.sess = {}; toast('Cargas atualizadas no plano'); } else toast('Plano mantido'); S.sug = {}; render(); },
-  openday: d => openSheet({ k: 'day', i: +d.i }),
+  // Tocar no dia mostra o treino; mudar o dia fica no lápis. Descanso não tem o que mostrar: vai direto para a troca.
+  openday: d => { const w = S.week[+d.i];
+    if (w.type === 'musc' && W[w.key]) { S.active = w.key; S.editWk = false; S.tab = 'treino'; S.tv = 'sessao'; closeSheet(); render(false); return; }
+    openSheet({ k: w.type === 'run' || w.type === 'sport' ? 'dayver' : 'day', i: +d.i }); },
+  mudardia: d => openSheet({ k: 'day', i: +d.i }),
   daytype: d => { const w = S.week[S.sheet.i]; w.type = d.v; if (d.v === 'musc' && !W[w.key]) w.key = Object.keys(W)[0]; if (d.v === 'run' && !w.rt) w.rt = 'Rodagem'; if (d.v === 'sport' && !SPORTS.some(x => x.n === w.title)) w.title = SPORTS[0].n; refreshDay(w); renderSheet(); },
   daywk: d => { const w = S.week[S.sheet.i]; w.key = d.v; refreshDay(w); renderSheet(); },
   dayrun: d => { const w = S.week[S.sheet.i]; w.rt = d.v; refreshDay(w); renderSheet(); },
