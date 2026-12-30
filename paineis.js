@@ -327,7 +327,7 @@ SH.reg = s => { regPadrao(s); const need = exigeFoto() && !s.photo, ks = Object.
   return `${head(capital(fmtData(S.day)), 'Registrar treino')}
   <div class="chips">${REGT.map(([v, l, i]) => `<button class="chip ${s.t === v ? 'on' : ''}" data-a="regt" data-v="${v}">${ic(i, 14)} ${l}</button>`).join('')}</div>
   ${s.t === 'sport' ? `<div class="chips">${SPORTS.map(x => `<button class="chip ${s.v === x.n ? 'on' : ''}" data-a="regsport" data-v="${x.n}">${x.n}</button>`).join('')}</div>` : ''}
-  ${s.t === 'musc' && ks.length > 1 ? `<div class="chips">${ks.map(k => `<button class="chip ${s.wk === k ? 'on' : ''}" data-a="regwk" data-v="${k}">${esc(W[k].name)} · ${esc(W[k].sub)}</button>`).join('')}</div>` : ''}
+  ${s.t === 'musc' && ks.length > 1 && S.ana ? `<div class="chips">${ks.map(k => `<button class="chip ${s.wk === k ? 'on' : ''}" data-a="regwk" data-v="${k}">${esc(W[k].name)} · ${esc(W[k].sub)}</button>`).join('')}</div>` : ''}
   ${fotoTreino(s, 'regfile', 'reg', s.t === 'run' ? 'Print da corrida' : 'Foto ou print do treino', s.t === 'run' ? 'Print do relógio, do Strava ou do app Fitness' : s.t === 'sport' ? 'Foto na quadra ou print do relógio' : 'Foto na academia ou print do relógio')}
   ${notaPrint(s)}
   ${s.t === 'musc' ? `<p class="eb">Duração</p><div class="chips">${[...new Set([30, 45, 60, 75, 90, s.min])].sort((a, b) => a - b).map(d => `<button class="chip ${s.min === d ? 'on' : ''}" data-a="fmin" data-v="${d}">${d} min</button>`).join('')}</div>
