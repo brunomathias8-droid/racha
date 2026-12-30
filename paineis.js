@@ -384,7 +384,7 @@ function tabelaPontos() {
 }
 SH.rules = () => `${head('Clássico', 'Como os pontos viram gols')}
   ${tabelaPontos()}
-  <div class="stack small"><p><b>${N_soTreino(hoje()) ? `Cada gol custa ${N_GOL_POR_INTEGRANTE} pontos por integrante do time (2 pessoas: ${2 * N_GOL_POR_INTEGRANTE}; 3 pessoas: ${3 * N_GOL_POR_INTEGRANTE}).` : 'Cada 100 pontos do time = 1 gol.'}</b> O placar fecha domingo às 23:59.</p>
+  <div class="stack small"><p><b>${N_soTreino(hoje()) ? `Cada gol custa ${N_GOL_POR_INTEGRANTE} pontos por integrante do time (2 pessoas: ${2 * N_GOL_POR_INTEGRANTE}; 3 pessoas: ${3 * N_GOL_POR_INTEGRANTE}). Se todo mundo do time fechar a semana perfeita, o time ganha 1 gol extra.` : 'Cada 100 pontos do time = 1 gol.'}</b> O placar fecha domingo às 23:59.</p>
   ${N_soTreino(hoje()) ? `<p><b>Limite por dia:</b> conta 1 treino por dia, de qualquer tipo. Um segundo treino no mesmo dia fica no seu histórico, sem pontos.</p>
   <p><b>Semana perfeita:</b> treinar em ${N_META_SEMANA} dias da rodada, com qualquer esporte. Dois treinos no mesmo dia contam como um dia.</p>
   <p><b>Dieta não conta no placar.</b> Continua valendo para o seu acompanhamento, o XP e o NUT do card.</p>`

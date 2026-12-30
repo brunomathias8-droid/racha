@@ -156,14 +156,20 @@ function N_diasTreino(eventos, regras, who) {
   return Object.keys(d).length;
 }
 
+/* Gol extra: a partir de N_SO_TREINO_DESDE, o time em que todos os integrantes fecham a semana perfeita na rodada ganha 1 gol a mais. */
+function N_golExtra(perfeitos, integrantes, segunda) { return N_soTreino(segunda) && integrantes > 0 && perfeitos >= integrantes ? 1 : 0; }
+
 /* Placar de uma rodada. eventos: lista com { day, team, ...lance }. tam: { A: pessoas no time A, B: pessoas no time B }. */
 function N_placar(eventos, regras, segunda, tam) {
-  var fim = N_somaDias(segunda, 6), pts = { A: 0, B: 0 };
+  var fim = N_somaDias(segunda, 6), pts = { A: 0, B: 0 }, perf = { A: {}, B: {} };
   N_lances(eventos.filter(function (e) { return !e.excluido && e.day >= segunda && e.day <= fim; }), regras).forEach(function (e) {
-    if (e.team === 'A' || e.team === 'B') pts[e.team] += N_pts(e, regras);
+    if (e.team !== 'A' && e.team !== 'B') return;
+    pts[e.team] += N_pts(e, regras);
+    if (e.kind === 'semana') perf[e.team][e.who] = true;
   });
   var gA = N_gol(regras, segunda, tam && tam.A), gB = N_gol(regras, segunda, tam && tam.B);
-  return { pts: pts, A: Math.floor(pts.A / gA), B: Math.floor(pts.B / gB), gol: gA, golA: gA, golB: gB };
+  var xA = N_golExtra(Object.keys(perf.A).length, tam && tam.A, segunda), xB = N_golExtra(Object.keys(perf.B).length, tam && tam.B, segunda);
+  return { pts: pts, A: Math.floor(pts.A / gA) + xA, B: Math.floor(pts.B / gB) + xB, gol: gA, golA: gA, golB: gB, extraA: xA, extraB: xB };
 }
 
 /* ---------- Campeonato individual (a disputa principal) e temporada do Clássico ---------- */
@@ -217,4 +223,4 @@ function N_classicoTemporada(eventos, regras, tam, ate) {
   return { times: r, ordem: ordem, rodadas: rodadas };
 }
 
-if (typeof module !== 'undefined') module.exports = { N_PONTOS: N_PONTOS, N_LIMITES: N_LIMITES, N_habsLance: N_habsLance, N_oficial: N_oficial, N_HABITOS_PADRAO: N_HABITOS_PADRAO, N_HABITOS_CONTAM: N_HABITOS_CONTAM, N_regras: N_regras, N_gol: N_gol, N_GOL_POR_INTEGRANTE: N_GOL_POR_INTEGRANTE, N_habConta: N_habConta, N_calc: N_calc, N_pts: N_pts, N_dataObj: N_dataObj, N_iso: N_iso, N_somaDias: N_somaDias, N_diasEntre: N_diasEntre, N_segunda: N_segunda, N_rodada: N_rodada, N_placar: N_placar, N_lances: N_lances, N_diasTreino: N_diasTreino, N_soTreino: N_soTreino, N_ptsEsporte: N_ptsEsporte, N_ptsMusc: N_ptsMusc, N_exigeFoto: N_exigeFoto, N_inicioCiclo: N_inicioCiclo, N_CAMP_INICIO: N_CAMP_INICIO, N_CAMP_SEMANAS: N_CAMP_SEMANAS, N_campFim: N_campFim, N_campeonato: N_campeonato, N_classicoTemporada: N_classicoTemporada };
+if (typeof module !== 'undefined') module.exports = { N_PONTOS: N_PONTOS, N_LIMITES: N_LIMITES, N_habsLance: N_habsLance, N_oficial: N_oficial, N_HABITOS_PADRAO: N_HABITOS_PADRAO, N_HABITOS_CONTAM: N_HABITOS_CONTAM, N_regras: N_regras, N_gol: N_gol, N_GOL_POR_INTEGRANTE: N_GOL_POR_INTEGRANTE, N_golExtra: N_golExtra, N_habConta: N_habConta, N_calc: N_calc, N_pts: N_pts, N_dataObj: N_dataObj, N_iso: N_iso, N_somaDias: N_somaDias, N_diasEntre: N_diasEntre, N_segunda: N_segunda, N_rodada: N_rodada, N_placar: N_placar, N_lances: N_lances, N_diasTreino: N_diasTreino, N_soTreino: N_soTreino, N_ptsEsporte: N_ptsEsporte, N_ptsMusc: N_ptsMusc, N_exigeFoto: N_exigeFoto, N_inicioCiclo: N_inicioCiclo, N_CAMP_INICIO: N_CAMP_INICIO, N_CAMP_SEMANAS: N_CAMP_SEMANAS, N_campFim: N_campFim, N_campeonato: N_campeonato, N_classicoTemporada: N_classicoTemporada };
