@@ -112,7 +112,7 @@ SH.evid = s => { const isMeal = s.what === 'meal', h = isMeal ? null : S.habits[
 SH.member = s => { const p = person(s.id), m = mem(s.id);
   return `${head(esc(teamName(m.team)), nomeDe(s.id))}<div class="center">${pcard(p, 'md')}</div>
   <div class="grid3 num"><div class="stat"><span class="eb">Pts rodada</span><b>${ptsOf(m.id)}</b></div><div class="stat"><span class="eb">Nível</span><b>${p.lvl}</b></div><div class="stat"><span class="eb">Card</span><b style="font-size:16px">${TIERN[tierOf(p.lvl)]}</b></div></div>
-  ${m.id !== 'u' ? `<div class="qa"><button class="btn sm" data-a="challenge" data-id="${m.id}">Desafiar</button><button class="btn ghost sm" data-a="sheet" data-k="pts" data-id="${m.id}">Ver lances</button></div>` : ''}`; };
+  ${m.id !== 'u' ? `<div class="qa">${MANO_ON ? `<button class="btn sm" data-a="challenge" data-id="${m.id}">Desafiar</button>` : ''}<button class="btn ${MANO_ON ? 'ghost ' : ''}sm" data-a="sheet" data-k="pts" data-id="${m.id}">Ver lances e chamar o VAR</button></div>` : ''}`; };
 
 /* ---------- dieta ---------- */
 SH.recipe = s => {
