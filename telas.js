@@ -95,6 +95,7 @@ function scrHoje() {
   else if (!S.ana) treinoRow = `<button class="row" data-a="ana"><span class="tile">${ic('dumbbell')}</span><span><span class="t">Monte seu plano de treino</span><span class="s">6 perguntas e o coach sugere a semana</span></span><span class="chev">${ic('chev', 18)}</span></button>`;
   return `
   <section class="hello"><p class="eb">${capital(fmtData(S.day))}${RACHA_ON ? ` · rodada ${rodadaN()}` : ''}</p><h1 class="display">${head}</h1></section>
+  ${botaoRegistrar(done || hd0.trained)}
   ${pend.length && !S.steps.fechado ? `<div class="panel soft"><div class="between"><p class="eb">Primeiros passos · ${ps.length - pend.length} de ${ps.length}</p>${pend.length <= 2 ? '<button class="link" data-a="fecharpassos" style="font-size:12px">Ocultar</button>' : ''}</div>
     <div class="stack" style="gap:6px">${ps.map(([id, ok, t, a, i]) => `<button class="row ${ok ? 'done' : ''}" ${ok ? 'disabled' : `data-a="${a === 'photo' || a === 'ana' || a === 'instalar' ? a : 'sheet'}" data-k="${a === 'dietup' ? 'upload' : a}"`}><span class="tile" style="width:36px;height:36px">${ic(ok ? 'tick' : i, 18)}</span><span><span class="t">${t}</span></span><span class="chev">${ok ? '' : ic('chev', 18)}</span></button>`).join('')}</div></div>` : ''}
   <div class="panel me">
@@ -234,7 +235,8 @@ function swapsFor(it) {
 }
 
 /* ============ TREINO ============ */
-function scrTreino() { return `${seg('tv', [['semana', 'Semana'], ['sessao', 'Musculação'], ['corrida', 'Corrida'], ['outros', 'Outros']])}${({ semana: treinoSemana, sessao: treinoSessao, corrida: treinoCorrida, outros: treinoOutros })[S.tv]()}`; }
+const botaoRegistrar = feito => `<button class="btn block" data-a="sheet" data-k="reg">${ic('camera', 18)} ${feito ? 'Registrar outro treino' : 'Registrar treino'}</button>`;
+function scrTreino() { return `${S.tv === 'semana' ? botaoRegistrar(!!(S.hist[S.day] || {}).trained) : ''}${seg('tv', [['semana', 'Semana'], ['sessao', 'Musculação'], ['corrida', 'Corrida'], ['outros', 'Outros']])}${({ semana: treinoSemana, sessao: treinoSessao, corrida: treinoCorrida, outros: treinoOutros })[S.tv]()}`; }
 function ensureSess(k) { if (S.sess[k]) return S.sess[k]; return S.sess[k] = W[k].ex.map(e => ({ n: e.n, m: e.m, prs: 0, sets: Array.from({ length: e.sets }, () => ({ kg: e.kg, reps: e.reps, done: false, pr: false })) })); }
 function syncSess(k) { const old = S.sess[k] || [];
   S.sess[k] = W[k].ex.map(e => { const o = old.find(x => x.n === e.n);
@@ -259,6 +261,8 @@ function treinoSessao() {
     <div class="between"><div style="min-width:0"><p class="eb">${esc(w.name)}${hojeK ? ' · hoje' : ''}</p><p class="h1">${esc(w.sub)}</p></div><button class="btn ghost sm" data-a="editwk" data-v="1">${ic('edit', 15)} Editar</button></div>
     ${tot ? bar(dn, tot, 'var(--good)') : ''}
     <p class="small muted">${w.ex.length} exercícios · ${dn}/${tot} séries · descanso ${S.rest} s</p>
+    <button class="btn" data-a="sheet" data-k="finish">${ic('camera', 16)} Encerrar treino</button>
+    <p class="tiny muted">Marcar as séries é opcional: serve para acompanhar carga e volume. Para pontuar, basta encerrar com a foto.</p>
     <div class="chips">${Object.keys(W).filter(x => x !== k).map(o => `<button class="chip" data-a="switchwk" data-k="${o}">${esc(W[o].name)} · ${esc(W[o].sub)}</button>`).join('')}<button class="chip" data-a="newwk">${ic('plus', 14)} Novo treino</button></div>
     <div class="chips"><span class="tiny muted" style="align-self:center">Descanso:</span>${[60, 90, 120, 180].map(v => `<button class="chip ${S.rest === v ? 'on' : ''}" data-a="setrest" data-v="${v}">${v} s</button>`).join('')}</div>
   </div>
@@ -278,7 +282,7 @@ function treinoSessao() {
       <button class="ck ${s.done ? 'on' : ''} ${s.pr ? 'pr' : ''}" data-a="set" data-ex="${i}" data-s="${j}" aria-label="Concluir série ${j + 1}">${s.pr ? 'PR' : ic('tick', 18, 2.4)}</button></div>`).join('')}
     ${st.prs ? `<span class="chip acc" style="align-self:flex-start">Recorde pessoal · +FOR</span>` : ''}
   </div>`; }).join('')}
-  ${w.ex.length ? `<button class="btn block" data-a="sheet" data-k="finish">Encerrar treino</button>` : ''}`;
+  <button class="btn block" data-a="sheet" data-k="finish">Encerrar treino</button>`;
 }
 function treinoEditor() {
   const k = S.active, w = W[k];

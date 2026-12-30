@@ -336,13 +336,25 @@ const A = {
     S.done[k] = { sets: r.sets, vol: r.vol, prs: r.prs, photo: !!s.photo, kcal: s.kcal || null }; if (s.kcal) h.kcalAtiv = (h.kcalAtiv || 0) + s.kcal; closeSheet(); clearInterval(S.restT); $('#restbar').hidden = true;
     h.trained = true; h.sets = (h.sets || 0) + r.sets; h.setsPlan = (h.setsPlan || 0) + ss.reduce((a, e) => a + e.sets.length, 0); h.prs = (h.prs || 0) + r.prs; h.min = (h.min || 0) + s.min; if (s.min >= 60) h.longas = (h.longas || 0) + 1;
     const txt = `${w.name} · ${w.sub} concluído${r.prs ? ` com ${r.prs} PR${r.prs > 1 ? 's' : ''}` : ''}`;
-    if (RACHA_ON && s.post !== false) { const cid = uidNovo(), texto = `${w.name} · ${w.sub} concluído. ${fmt(r.vol)} kg de volume${r.prs ? `, ${r.prs} PR${r.prs > 1 ? 's' : ''}` : ''}.`;
+    if (RACHA_ON && s.post !== false) { const cid = uidNovo(), texto = r.vol > 0 ? `${w.name} · ${w.sub} concluído. ${fmt(r.vol)} kg de volume${r.prs ? `, ${r.prs} PR${r.prs > 1 ? 's' : ''}` : ''}.` : `${w.name} · ${w.sub} concluído.`;
       S.feed.unshift({ id: S.eu + '-' + cid, who: 'u', ts: Date.now(), text: texto, scene: 'dumbbell', photo: s.photo || null, reacoes: { like: [], fire: [] }, coments: [], pending: true });
       enfileirar('postar', { id: cid, texto, cena: 'dumbbell', foto: s.photo || null }); }
     const calc = N_oficial({ kind: 'treino', day: S.day, prs: r.prs });
     pushEvent(txt, calc.reduce((a, l) => a + l[1], 0), null, calc, { kind: 'treino', ev: s.photo ? 'foto' : null, photo: s.photo || null, vol: Math.round(r.vol), prs: r.prs, min: s.min });
     addXP(120 + r.prs * 30, r.prs ? 'Recorde pessoal conta para o FOR.' : ''); toast('Treino concluído'); render(); },
   sdur: d => { S.sheet.dur = +d.v; renderSheet(); },
+  regt: d => { S.sheet.t = d.v; S.sheet.aviso = null; renderSheet(); },
+  regsport: d => { S.sheet.v = d.v; renderSheet(); },
+  regwk: d => { S.sheet.wk = d.v; S.sheet.min = W[d.v].min || S.sheet.min; renderSheet(); },
+  regok: () => { const s = S.sheet; if (exigeFoto() && !s.photo) return;
+    if (s.t === 'musc') { S.active = s.wk; S.editWk = false; A.finish(); return; }
+    if (s.t === 'sport') { A.logsport(); return; }
+    const km = parseFloat(String(s.km || '').replace(',', '.')), sec = parseTempo(s.tempo);
+    if (km > 0 && km < 300 && sec > 60) { const tab = S.tab, tv = S.tv; A.logrun(); S.tab = tab; S.tv = tv; render(false); return; }
+    // Corrida sem distância e tempo: conta no placar, só não entra no pace nem no RIT.
+    const h = hd(); h.trained = true; h.runs = (h.runs || 0) + 1; if (s.kcal) h.kcalAtiv = (h.kcalAtiv || 0) + s.kcal;
+    closeSheet(); pushEvent(s.rt && s.rt !== 'Corrida livre' ? s.rt : 'Corrida', N_ptsEsporte(S.day), null, [['Corrida ou outro esporte', N_ptsEsporte(S.day)]], { kind: 'corrida', ev: s.photo ? 'foto' : null, photo: s.photo || null });
+    addXP(60); toast(`Corrida registrada${RACHA_ON ? `. +${N_ptsEsporte(S.day)} pts` : ''}`); render(); },
   logsport: () => { const s = S.sheet, h = hd(); S.sportsLog.unshift({ sport: s.v, dur: s.dur, pse: s.pse, day: S.day, kcal: s.kcal || null }); if (s.kcal) h.kcalAtiv = (h.kcalAtiv || 0) + s.kcal;
     h.trained = true; h.sport = true; h.min = (h.min || 0) + s.dur; if (s.dur >= 60) h.longas = (h.longas || 0) + 1;
     closeSheet(); pushEvent(`${s.v} · ${s.dur} min`, N_ptsEsporte(S.day), null, [['Corrida ou outro esporte', N_ptsEsporte(S.day)]], { kind: 'esporte', ev: s.photo ? 'foto' : null, photo: s.photo || null, min: s.dur }); addXP(60); toast(`${s.v} registrado${RACHA_ON ? `. +${N_ptsEsporte(S.day)} pts` : ''}`); render(); },
@@ -502,6 +514,7 @@ document.addEventListener('change', async e => { const t = e.target;
       return; }
     const foto = await comprimir(file);
     if (k === 'wk' || k === 'sport' || k === 'run') { S.sheet.photo = foto; renderSheet(); lerPrintAtividade(k, foto); }
+    if (k === 'reg') { S.sheet.photo = foto; renderSheet(); lerPrintAtividade({ musc: 'wk', run: 'run', sport: 'sport' }[S.sheet.t] || 'wk', foto); }
     if (k === 'evid') evFinalize(foto);
     if (k === 'post') { S.postFoto = foto; render(); }
     if (k === 'plate') { openSheet({ k: 'plate', img: foto, step: 'lendo' });
