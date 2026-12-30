@@ -80,7 +80,7 @@ SH.photo = s => {
 
 /* ---------- pontos, VAR e evidências ---------- */
 SH.pts = s => {
-  const m = mem(s.id), name = s.id === 'u' ? 'Você' : m.name, evs = evRodada().filter(e => e.who === s.id).sort((x, y) => (x.day + x.t).localeCompare(y.day + y.t)), tot = ptsOf(s.id), tp = teamPts(m.team) || 1, G = GOAL(), comp = regras().photo && !N_soTreino(hoje());
+  const m = mem(s.id), name = s.id === 'u' ? 'Você' : m.name, evs = evRodada().filter(e => e.who === s.id).sort((x, y) => (x.day + x.t).localeCompare(y.day + y.t)), tot = ptsOf(s.id), tp = teamPts(m.team) || 1, G = GOAL(m.team), comp = regras().photo && !N_soTreino(hoje());
   const cats = {}; evs.forEach(e => effCalc(e).lines.forEach(([l, p]) => { if (!p) return; const k = l.replace(/ × \d+$/, ''); cats[k] = (cats[k] || 0) + p; }));
   const nVot = Math.max(1, S.members.length - 1);
   return `${head(`${esc(teamName(m.team))} · rodada ${rodadaN()}${comp ? ' · modo competitivo' : ''}`, `${esc(name)}: ${tot} pts`)}
@@ -362,7 +362,7 @@ function linkConvite() { const base = location.origin + location.pathname; retur
 SH.group = () => { const g = S.G || {}, R = regras(), adm = me().admin, dis = adm ? '' : 'disabled';
   return `${head(esc(nomeGrupo()), 'Regras do grupo')}
   ${adm ? '' : `<div class="note"><span>Só quem administra o grupo muda as regras. Você pode ver tudo aqui.</span></div>`}
-  ${N_soTreino(hoje()) ? '<div class="note"><span><b>Foto ou print obrigatório</b> em todo treino: foto na academia ou na quadra, ou print do relógio, do Strava ou do app Fitness. Gol a cada 100 pts.</span></div>' : `<div class="between"><span><b>Modo competitivo</b><br><span class="small muted">Só pontua lance com evidência: foto enviada junto. Gol a cada 80 pts.</span></span><button class="tog ${R.photo ? 'on' : ''}" data-a="togcomp" aria-pressed="${R.photo}" aria-label="Modo competitivo" ${dis}></button></div>`}
+  ${N_soTreino(hoje()) ? '<div class="note"><span><b>Foto ou print obrigatório</b> em todo treino: foto na academia ou na quadra, ou print do relógio, do Strava ou do app Fitness. Gol a cada ' + GOAL() + ' pts do seu time.</span></div>' : `<div class="between"><span><b>Modo competitivo</b><br><span class="small muted">Só pontua lance com evidência: foto enviada junto. Gol a cada 80 pts.</span></span><button class="tog ${R.photo ? 'on' : ''}" data-a="togcomp" aria-pressed="${R.photo}" aria-label="Modo competitivo" ${dis}></button></div>`}
   ${R.photo || N_soTreino(hoje()) ? `${N_HABITOS_CONTAM ? `<p class="eb">Hábitos que contam no placar</p>
   <p class="small muted">O grupo escolhe. Hábito fora da lista continua valendo para a sequência pessoal e para o HAB, só não soma pontos para o time.</p>
   <div class="stack">${[...HAB_PADRAO.map(h => [h.id, h.name, h.ic]), ['outros', 'Hábitos criados por cada um', 'star']].map(([id, n, i]) => `<div class="between"><span class="hrow" style="gap:10px;flex-wrap:nowrap;min-width:0"><span class="tile" style="width:36px;height:36px">${ic(i, 16)}</span><span style="min-width:0"><b class="small">${esc(n)}</b><br><span class="tiny muted">Prova: foto</span></span></span><button class="tog ${N_habConta(R, id) ? 'on' : ''}" data-a="toghab" data-v="${id}" aria-pressed="${N_habConta(R, id)}" aria-label="Contar ${esc(n)} no placar" ${dis}></button></div>`).join('')}</div>` : ''}
@@ -384,7 +384,7 @@ function tabelaPontos() {
 }
 SH.rules = () => `${head('Clássico', 'Como os pontos viram gols')}
   ${tabelaPontos()}
-  <div class="stack small"><p><b>Cada 100 pontos do time = 1 gol.</b> O placar fecha domingo às 23:59.</p>
+  <div class="stack small"><p><b>${N_soTreino(hoje()) ? `Cada gol custa ${N_GOL_POR_INTEGRANTE} pontos por integrante do time (2 pessoas: ${2 * N_GOL_POR_INTEGRANTE}; 3 pessoas: ${3 * N_GOL_POR_INTEGRANTE}).` : 'Cada 100 pontos do time = 1 gol.'}</b> O placar fecha domingo às 23:59.</p>
   ${N_soTreino(hoje()) ? `<p><b>Limite por dia:</b> conta 1 treino por dia, de qualquer tipo. Um segundo treino no mesmo dia fica no seu histórico, sem pontos.</p>
   <p><b>Semana perfeita:</b> treinar em ${N_META_SEMANA} dias da rodada, com qualquer esporte. Dois treinos no mesmo dia contam como um dia.</p>
   <p><b>Dieta não conta no placar.</b> Continua valendo para o seu acompanhamento, o XP e o NUT do card.</p>`

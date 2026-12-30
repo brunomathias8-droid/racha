@@ -380,7 +380,9 @@ const mem = id => S.members.find(m => m.id === id) || { id, name: 'Ex-jogador', 
 const regras = () => (S.G && S.G.regras) || { photo: false, hab: {} };
 /* Nome do grupo (aba Config da planilha). Grupos que ficaram com o nome padrão antigo mostram o nome do app. */
 const nomeGrupo = () => { const n = String((S.G || {}).nome || '').trim(); return !n || n.toLowerCase() === 'racha' ? 'Tá Pago' : n; };
-const GOAL = () => N_gol(regras(), hoje());
+const tamTime = t => S.members.filter(m => m.team === t).length;
+/* Pontos para 1 gol do time t (padrão: o seu). A partir de 04/01, 100 por integrante do time. */
+const GOAL = t => N_gol(regras(), hoje(), tamTime(t || myTeam()));
 const exigeFoto = dia => N_exigeFoto(regras(), dia || S.day);
 const inicioCiclo = () => N_inicioCiclo(S.G ? S.G.inicio : segunda(hoje()), hoje());
 const teamName = t => (S.G && S.G.times[t] ? S.G.times[t].nome : 'Time ' + t);
@@ -395,7 +397,7 @@ const rodadaN = (dia) => N_rodada(dia || hoje(), inicioCiclo());
 const evRodada = (seg) => { seg = seg || semanaAtual(); const fim = somaDias(seg, 6); return N_lances(S.events.filter(e => e.day >= seg && e.day <= fim), regras()); };
 const ptsOf = (id, seg) => evRodada(seg).filter(e => e.who === id).reduce((a, e) => a + effPts(e), 0);
 const teamPts = (t, seg) => evRodada(seg).filter(e => e.team === t).reduce((a, e) => a + effPts(e), 0);
-function placarAtual(seg) { return N_placar(S.events.map(e => e), regras(), seg || semanaAtual()); }
+function placarAtual(seg) { return N_placar(S.events.map(e => e), regras(), seg || semanaAtual(), { A: tamTime('A'), B: tamTime('B') }); }
 const score = () => placarAtual();
 /* Semana perfeita: dias com treino valendo na rodada atual. */
 const diasSemana = id => N_diasTreino(evRodada(), regras(), id);

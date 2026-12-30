@@ -48,7 +48,7 @@ function board(foot = true) {
   if (th === 'b') return `<button class="board bd-b" data-a="go" data-tab="racha" data-rv="classico" aria-label="Ver o clássico">
     <div class="tm">${esc(teamName('A'))}<small>${teamPts('A')} pts${my === 'A' ? ' · seu time' : ''}</small></div><div class="sc">${s.A}×${s.B}</div>
     <div class="tm r">${esc(teamName('B'))}<small>${teamPts('B')} pts${my === 'B' ? ' · seu time' : ''}</small></div>
-    ${foot ? `<div class="ft">Rodada ${r}, ${fecha}. ${GOAL() - teamPts(my) % GOAL()} pts para o próximo gol do seu time.</div>` : ''}</button>`;
+    ${foot ? `<div class="ft">Rodada ${r}, ${fecha}. ${GOAL(my) - teamPts(my) % GOAL(my)} pts para o próximo gol do seu time.</div>` : ''}</button>`;
   return `<button class="board bd-c" data-a="go" data-tab="racha" data-rv="classico" aria-label="Ver o clássico">
     <div class="bar1"><div class="tm l"><b>${esc(teamShort('A'))}</b><small>${esc(teamName('A'))}</small></div><div class="sc">${s.A}–${s.B}</div><div class="tm r"><b>${esc(teamShort('B'))}</b><small>${esc(teamName('B'))}</small></div></div>
     ${foot ? `<div class="ft"><span class="live">Rodada ${r} · ao vivo</span><span>Você: ${ptsOf('u')} pts</span></div>` : ''}</button>`;
@@ -396,10 +396,10 @@ function scrRacha() {
   ${({ classico: rachaClassico, liga: rachaTemporada, mano: rachaMano, resenha: rachaResenha })[S.rv]()}`;
 }
 function timeline() {
-  let tA = 0, tB = 0; const G = GOAL();
-  return evRodada().map(e => { const t = e.team, bA = Math.floor(tA / G), bB = Math.floor(tB / G), ep = effPts(e);
+  let tA = 0, tB = 0; const GA = GOAL('A'), GB = GOAL('B');
+  return evRodada().map(e => { const t = e.team, bA = Math.floor(tA / GA), bB = Math.floor(tB / GB), ep = effPts(e);
     if (t === 'A') tA += ep; else if (t === 'B') tB += ep;
-    return { e, ep, goal: Math.floor(tA / G) > bA || Math.floor(tB / G) > bB, sc: `${Math.floor(tA / G)} × ${Math.floor(tB / G)}` }; });
+    return { e, ep, goal: Math.floor(tA / GA) > bA || Math.floor(tB / GB) > bB, sc: `${Math.floor(tA / GA)} × ${Math.floor(tB / GB)}` }; });
 }
 function evChip(e) {
   if (e.kind === 'semana') return '';
@@ -411,11 +411,11 @@ function rachaClassico() {
   if (S.members.length < 2) return `${board(false)}<div class="panel soft"><p class="h3">Chame a galera.</p><p class="small muted">O clássico começa quando tiver gente nos dois times. Mande o convite pelo WhatsApp.</p><button class="btn" data-a="convidar">Convidar amigos</button></div>`;
   const tl = timeline().reverse();
   const col = t => S.members.filter(m => m.team === t).sort((a, b) => ptsOf(b.id) - ptsOf(a.id)).map(m => `<div class="mem ${m.id === 'u' ? 'you' : ''}"><button class="mem-main" data-a="sheet" data-k="member" data-id="${m.id}" aria-label="Ver card de ${nomeDe(m.id)}">${av(person(m.id), 30)}<span class="nm">${nomeDe(m.id)}</span></button><span class="pt">${ptsOf(m.id)}</span><button class="info" data-a="sheet" data-k="pts" data-id="${m.id}" aria-label="Como ${m.id === 'u' ? 'você fez' : esc(m.name) + ' fez'} ${ptsOf(m.id)} pontos">i</button></div>`).join('') || '<p class="tiny muted">Ninguém ainda.</p>';
-  const G = GOAL(), nA = G - teamPts('A') % G, nB = G - teamPts('B') % G;
+  const GA = GOAL('A'), GB = GOAL('B'), nA = GA - teamPts('A') % GA, nB = GB - teamPts('B') % GB;
   let dia = '';
   return `${board(false)}
-  <div class="grid2"><div class="stack" style="gap:5px">${bar(G - nA, G, 'var(--tA)')}<span class="tiny muted"><b class="num" style="color:var(--fg)">${teamPts('A')}</b> pts · faltam ${nA} pro gol</span></div>
-  <div class="stack" style="gap:5px">${bar(G - nB, G, 'var(--tB)')}<span class="tiny muted"><b class="num" style="color:var(--fg)">${teamPts('B')}</b> pts · faltam ${nB} pro gol</span></div></div>
+  <div class="grid2"><div class="stack" style="gap:5px">${bar(GA - nA, GA, 'var(--tA)')}<span class="tiny muted"><b class="num" style="color:var(--fg)">${teamPts('A')}</b> pts · faltam ${nA} pro gol</span></div>
+  <div class="stack" style="gap:5px">${bar(GB - nB, GB, 'var(--tB)')}<span class="tiny muted"><b class="num" style="color:var(--fg)">${teamPts('B')}</b> pts · faltam ${nB} pro gol</span></div></div>
   <div class="teams"><div class="col">${col('A')}</div><div class="col">${col('B')}</div></div>
   ${N_soTreino(hoje()) ? `<div class="note"><span><b>Semana perfeita:</b> ${diasSemana('u') >= N_META_SEMANA ? `você fechou os ${N_META_SEMANA} dias e garantiu +${N_BONUS_SEMANA} pts.` : `você treinou em ${diasSemana('u')} de ${N_META_SEMANA} dias. Quem chega a ${N_META_SEMANA} ganha +${N_BONUS_SEMANA} pts.`}</span></div>` : ''}
   <div class="between">${sec('Lance a lance')}${tl.length ? `<button class="btn ghost sm" data-a="narrate">${ic('play', 14)} Narrar</button>` : ''}</div>
