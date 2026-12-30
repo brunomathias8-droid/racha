@@ -110,8 +110,8 @@ async function comprimir(file, max = 1280, q = .74) {
 function schedulePreviewsSafe() { if (typeof schedulePreviews === 'function') schedulePreviews(); }
 
 /* ============ lances do dia ============ */
-/* A dieta só pontua (e só pede foto) nas rodadas anteriores às regras só de treino. */
-const dietaConta = () => RACHA_ON && !N_soTreino(S.day);
+/* Dieta não pontua no placar (decisão do grupo): refeição e macros não viram lance nem pedem foto. */
+const dietaConta = () => false;
 function doMeal(id, photo, itens) { const m = S.meals.find(x => x.id === id); if (!m) return;
   (itens || m.items).forEach(it => S.log.push({ ...it, subs: undefined, meal: m.id })); m.done = true; m.photo = !!photo;
   mealEvent(m, photo); const nx = S.meals.find(x => !x.done); S.logMeal = nx ? nx.id : 'extra';
@@ -130,7 +130,7 @@ function evFinalize(photo) { const s = S.sheet; closeSheet();
 /* Um lance por refeição por dia (chave ref-<id>): lançar de novo atualiza o mesmo lance; reabrir ou pular apaga. */
 const idLanceRefeicao = m => S.eu + '-' + S.day + '-ref-' + m.id;
 function mealEvent(m, photo) {
-  if (N_soTreino(S.day)) return;
+  if (!dietaConta()) return;
   const id = idLanceRefeicao(m), n = S.events.filter(e => e.who === 'u' && e.kind === 'refeicao' && e.day === S.day && e.id !== id).length; if (n >= 5) return;
   pushEvent(`${m.name} dentro do plano`, 5, 'ref-' + m.id, [['Refeição dentro do plano × 1', 5]], { kind: 'refeicao', ev: photo ? 'foto' : null, photo: photo || null }); }
 function mealEventDel(m) {
@@ -166,7 +166,7 @@ function checkMacros() {
   if (!S.goals) return;
   const c = consumed(), g = S.goals, ok = Math.abs(c.kcal - g.kcal) <= g.kcal * .1 && c.p >= g.p * .9 && c.c <= g.c * 1.1 && c.f <= g.f * 1.1;
   if (ok && !S.flags.macros) { S.flags.macros = true; const dn = S.meals.filter(m => m.done && !m.skip);
-    if (!N_soTreino(S.day)) pushEvent('Fechou os macros do dia', 25, 'macros', [['Dia dentro dos macros', 25]], { kind: 'macros', ev: dn.length && dn.every(m => m.photo) ? 'foto' : null }); addXP(50); toast(dietaConta() ? 'Macros fechados. +25 pts' : 'Macros fechados'); }
+    if (dietaConta()) pushEvent('Fechou os macros do dia', 25, 'macros', [['Dia dentro dos macros', 25]], { kind: 'macros', ev: dn.length && dn.every(m => m.photo) ? 'foto' : null }); addXP(50); toast(dietaConta() ? 'Macros fechados. +25 pts' : 'Macros fechados'); }
 }
 /* Foto do prato: a pessoa reescreve um item ("arroz integral", "2 ovos") e ele é lido de novo (TACO, depois IA). Sem quantidade, mantém as gramas. */
 async function trocarItemPrato(i, txt) {
@@ -243,10 +243,10 @@ const A = {
   other: d => { S.logMeal = d.id; render(); const i = $('#logtxt'); i.focus(); i.scrollIntoView({ block: 'center' }); },
   ateplan: d => { const m = S.meals.find(x => x.id === d.id); if (!m) return;
     if (temOpcoes(m)) { openSheet({ k: 'comi', id: m.id, o: 0, sel: [] }); return; }
-    if (regras().photo && dietaConta()) openSheet({ k: 'evid', what: 'meal', id: d.id }); else doMeal(d.id, null); },
+    doMeal(d.id, null); },
   comiop: d => { S.sheet.o = +d.v; S.sheet.sel = []; renderSheet(); },
   comiok: () => { const s = S.sheet, itens = itensEscolhidos(s); if (!itens.length) return;
-    if (regras().photo && dietaConta()) openSheet({ k: 'evid', what: 'meal', id: s.id, itens }); else { closeSheet(); doMeal(s.id, null, itens); } },
+    closeSheet(); doMeal(s.id, null, itens); },
   mealdone: d => { const m = S.meals.find(x => x.id === d.id); m.done = true; const nx = S.meals.find(x => !x.done); S.logMeal = nx ? nx.id : 'extra'; toast(`${m.name} registrado fora do plano. Conta para o NUT${dietaConta() ? ', não para o placar' : ''}.`); checkMacros(); render(); },
   mealskip: d => { const m = S.meals.find(x => x.id === d.id); if (!m) return;
     S.log = S.log.filter(i => i.meal !== m.id); m.done = true; m.skip = true; m.photo = null; mealEventDel(m); proximaRefeicao();
@@ -264,7 +264,7 @@ const A = {
   logrecipe: () => { const s = S.sheet, r = RECIPES.find(x => x.id === s.id), n = s.n;
     S.log.push({ label: `${fmt(n, n % 1 ? 1 : 0)} ${plu(r.portion, n)} · ${r.n}`, food: r.n, kcal: r.m.kcal * n, p: r.m.p * n, c: r.m.c * n, f: r.m.f * n, meal: s.meal });
     if (s.meal !== 'extra') { const m = S.meals.find(x => x.id === s.meal); if (m && !m.done) { m.done = true; mealEvent(m, null); } }
-    closeSheet(); toast(dietaConta() && regras().photo && s.meal !== 'extra' ? `${r.n} registrado · sem foto não pontua no modo competitivo` : `${r.n} registrado`); addXP(15); checkMacros(); S.tab = 'dieta'; S.dv = 'hoje'; render(false); },
+    closeSheet(); toast(`${r.n} registrado`); addXP(15); checkMacros(); S.tab = 'dieta'; S.dv = 'hoje'; render(false); },
   doswap: d => { const m = S.meals.find(x => x.id === S.sheet.id), i = S.sheet.i, cur = m.items[i], o = swapsFor(cur)[+d.i];
     const novo = { ...o.it, subs: [{ ...cur, subs: undefined }, ...(cur.subs || []).filter(x => x.label !== o.it.label)] }; m.items[i] = novo; closeSheet(); toast(`${cur.food || cur.label} trocado por ${novo.food || novo.label}`); render(); },
   altswap: d => { const m = S.meals.find(x => x.id === d.id), a = m.alts[+d.i], old = m.items; m.items = a.items; m.alts[+d.i] = { name: 'Opção anterior', items: old }; toast('Opção trocada'); render(); },
