@@ -57,38 +57,77 @@ var IA_REGRAS_PLANO = [
   '- Medidas caseiras viram gramas aproximados (1 colher de sopa de arroz ≈ 25 g; 1 concha de feijão ≈ 100 g; 1 fatia de pão de forma ≈ 25 g).',
   '- Chaves dos itens: t = texto como a pessoa lê, com quantidade; a = nome curto do alimento; g = gramas; k = kcal; p, c, f = gramas de proteína, carboidrato e gordura.',
   '- "s" são substituições do próprio plano para aquele item ("ou", "substituir por", lista de equivalentes), no máximo 8. Sem substituição: lista vazia.',
-  '- Se a refeição tem opções completas (Opção 1, Opção 2), a primeira vai em "itens" e as demais em "alternativas".',
+  '- Opções: muitos planos dão várias opções para a mesma refeição (Opção 1, Opção 2; Sugestão A, B; 1), 2); ou listas separadas por "ou"). A pessoa come só UMA delas por dia. Cada opção completa é uma entrada separada em "opcoes"; nunca junte itens de opções diferentes na mesma lista.',
+  '- Liste TODAS as opções da refeição, mesmo que sejam muitas ou continuem em outra página. Se a refeição remete a outra ("mesmas opções do almoço"), copie as opções dessa outra.',
+  '- Troca de um único alimento dentro da refeição não é opção: vai em "s" daquele item. Itens comidos juntos ficam na mesma opção.',
   '- Itens "à vontade" (salada de folhas, legumes) entram com uma porção típica de 80 g.',
   '- Hora no formato HH:MM; se não houver, estime pela ordem (café 07:00, lanche 10:00, almoço 12:30, lanche 16:00, jantar 20:00, ceia 22:00).',
   '- Não invente refeições nem alimentos que não estão no documento.'
 ].join('\n');
 
 function iaDieta_(req) {
+  var inicio = Date.now();
   var arq = iaArquivo_(req.arquivo, ['application/pdf', 'image/jpeg', 'image/png', 'image/webp'], 15);
   arq.cache = true;
   var e1 = iaJson_(iaChamar_(false, IA_REGRAS_PLANO, [arq, { texto: 'Etapa 1, só a estrutura do plano. Formato: ' +
     '{"plano":true,"profissional":"nome e registro (CRN), se houver, senão vazio","metas":{"kcal":n,"p":n,"c":n,"f":n},' +
-    '"refeicoes":[{"nome":"Café da manhã","hora":"07:00"}],"observacoes":["orientações gerais curtas, no máximo 6"]}. ' +
+    '"refeicoes":[{"nome":"Café da manhã","hora":"07:00","opcoes":5}],"observacoes":["orientações gerais curtas, no máximo 6"]}. ' +
+    'Cada refeição do dia aparece uma vez só: opções da mesma refeição não são refeições separadas. opcoes = quantas opções completas ela tem (1 se não houver escolha). ' +
     'metas = null se o documento não traz metas diárias. plano = false se o documento não é um plano alimentar.' }], 3000));
   if (!e1 || e1.plano === false || !Array.isArray(e1.refeicoes) || !e1.refeicoes.length)
     throw apiErro_('Não consegui achar as refeições neste arquivo. Ele é mesmo um plano alimentar? Se for foto ou escaneado, tente um PDF mais nítido.', 'IA');
-  var refs = e1.refeicoes.slice(0, 10), item = IA_ITEM.replace(/\}$/, ',"s":[' + IA_ITEM + ']}');
-  var pedidos = refs.map(function (r, i) {
+  var refs = iaJuntarOpcoes_(e1.refeicoes).slice(0, 10), item = IA_ITEM.replace(/\}$/, ',"s":[' + IA_ITEM + ']}');
+  var pedir = function (r, i, achou) {
     return iaPedido_(false, IA_REGRAS_PLANO, [arq, { texto: 'Etapa 2, só a refeição "' + String(r.nome || '').slice(0, 40) + '" (' + (i + 1) + 'ª de ' + refs.length +
-      ' do plano' + (r.hora ? ', ' + r.hora : '') + '). Formato: {"itens":[' + item + '],"alternativas":[{"nome":"Opção 2","itens":[' + IA_ITEM + ']}]}' }], 8000);
-  });
-  var resps = iaBuscarTodos_(pedidos.map(function (p) { return p.req; })), falhas = [], primeiroErro = null;
+      ' do plano' + (r.hora ? ', ' + r.hora : '') + '). ' + (r.opcoes > 1 ? 'Ela parece ter ' + r.opcoes + ' opções: devolva cada uma separada. ' : '') +
+      (achou ? 'Uma leitura anterior achou só ' + achou + '; procure as que faltam no documento inteiro. ' : '') +
+      'Formato: {"opcoes":[{"nome":"Opção 1","itens":[' + item + ']},{"nome":"Opção 2","itens":[' + IA_ITEM + ']}]}. Sem escolha no plano, devolva uma opção só.' }], 8000);
+  };
+  var pedidos = refs.map(function (r, i) { return pedir(r, i, 0); });
+  var resps = iaBuscarTodos_(pedidos.map(function (p) { return p.req; })), falhas = [], conferir = [], primeiroErro = null;
+  var lerOpcoes = function (resp, modelo) {
+    try {
+      var o = iaJson_(iaResposta_(resp, modelo));
+      return (o && Array.isArray(o.opcoes) ? o.opcoes : []).filter(function (x) { return x && Array.isArray(x.itens) && x.itens.length; });
+    } catch (e) { primeiroErro = primeiroErro || e; return []; }
+  };
+  var lidas = refs.map(function (r, i) { return lerOpcoes(resps[i], pedidos[i].modelo); });
+  // Veio menos opção do que a contagem da etapa 1: lê de novo só essas refeições, uma vez, e fica com a leitura mais completa
+  var faltando = refs.map(function (_, i) { return i; }).filter(function (i) { return lidas[i].length && lidas[i].length < refs[i].opcoes; });
+  if (faltando.length && Date.now() - inicio < 150000) {
+    var ped2 = faltando.map(function (i) { return pedir(refs[i], i, lidas[i].length); });
+    iaBuscarTodos_(ped2.map(function (p) { return p.req; })).forEach(function (resp, j) {
+      var ops = lerOpcoes(resp, ped2[j].modelo), i = faltando[j];
+      if (ops.length > lidas[i].length) lidas[i] = ops;
+    });
+  }
   var refeicoes = refs.map(function (r, i) {
-    var o = null;
-    try { o = iaJson_(iaResposta_(resps[i], pedidos[i].modelo)); } catch (e) { primeiroErro = primeiroErro || e; }
-    if (!o || !Array.isArray(o.itens) || !o.itens.length) { falhas.push(String(r.nome || 'Refeição ' + (i + 1))); return null; }
-    return { nome: r.nome, hora: r.hora, itens: o.itens, alternativas: o.alternativas || [] };
+    var ops = lidas[i];
+    if (!ops.length) { falhas.push(String(r.nome || 'Refeição ' + (i + 1))); return null; }
+    if (ops.length < r.opcoes) conferir.push(r.nome + ' (li ' + ops.length + ' de ' + r.opcoes + ')');
+    // Só a primeira opção entra na soma do dia; as outras ficam guardadas para a pessoa escolher
+    return { nome: r.nome, hora: r.hora, itens: ops[0].itens, alternativas: ops.slice(1) };
   }).filter(Boolean);
   if (!refeicoes.length) throw primeiroErro || apiErro_('Não consegui ler os itens das refeições. Tente de novo ou monte o plano à mão.', 'IA');
   var plano = iaLimparPlano_({ profissional: e1.profissional, metas: e1.metas ? Object.assign({ fonte: 'pdf' }, e1.metas) : { fonte: 'calculada' },
-    refeicoes: refeicoes, observacoes: (falhas.length ? ['Não consegui ler: ' + falhas.join(', ') + '. Confira no PDF e complete à mão.'] : []).concat(e1.observacoes || []) });
+    refeicoes: refeicoes, observacoes: (falhas.length ? ['Não consegui ler: ' + falhas.join(', ') + '. Confira no PDF e complete à mão.'] : [])
+      .concat(conferir.length ? ['Confira as opções de: ' + conferir.join(', ') + '.'] : []).concat(e1.observacoes || []) });
   if (falhas.length) plano.faltou = falhas.join(', ');
   return { plano: plano };
+}
+
+/* "Café da manhã - Opção 1", "Café da manhã - Opção 2"... viram uma refeição só, com 2 opções.
+   Só junta quando o nome diz que é opção: dois "Lanche" em horários diferentes continuam separados. */
+function iaJuntarOpcoes_(refs) {
+  var re = /[\s\-–—:(]*\b(?:op[cç][aã]o|sugest[aã]o|alternativa)\s*(?:\d+|[a-j])?\b\s*\)?/i, out = [], pos = {};
+  refs.forEach(function (r) {
+    var nome = String((r && r.nome) || 'Refeição').trim(), base = nome.replace(re, '').trim(), n = Math.max(1, Math.floor(Number(r && r.opcoes)) || 1);
+    if (base === nome || !base) { out.push({ nome: nome, hora: r && r.hora, opcoes: n }); return; }
+    var k = base.toLowerCase();
+    if (pos[k]) { pos[k].opcoes += n; return; }
+    out.push(pos[k] = { nome: base, hora: r.hora, opcoes: n });
+  });
+  return out;
 }
 
 function iaComida_(req) {
@@ -157,7 +196,7 @@ function iaLimparPlano_(o) {
   var refeicoes = o.refeicoes.slice(0, 10).map(function (r, i) {
     return { name: String(r.nome || 'Refeição ' + (i + 1)).slice(0, 40), time: hora(r.hora, r.nome, i),
       items: (r.itens || []).slice(0, 25).map(function (x) { var it = iaItem_(x); it.subs = iaItens_(x.s || x.subs).slice(0, 8); return it; }).filter(function (i) { return i.label; }),
-      alts: (r.alternativas || []).slice(0, 4).map(function (a, j) { return { name: String(a.nome || 'Opção ' + (j + 2)).slice(0, 30), items: iaItens_(a.itens) }; }).filter(function (a) { return a.items.length; }) };
+      alts: (r.alternativas || []).slice(0, 9).map(function (a, j) { return { name: String(a.nome || 'Opção ' + (j + 2)).slice(0, 30), items: iaItens_(a.itens) }; }).filter(function (a) { return a.items.length; }) };
   }).filter(function (r) { return r.items.length; });
   var m = o.metas || {}, soma = { kcal: 0, p: 0, c: 0, f: 0 };
   refeicoes.forEach(function (r) { r.items.forEach(function (i) { soma.kcal += i.kcal; soma.p += i.p; soma.c += i.c; soma.f += i.f; }); });
@@ -268,10 +307,11 @@ function testarIA() {
   var html = '<h2>Plano alimentar</h2><p>Meta diária: 2000 kcal · 150 g proteína · 200 g carboidrato · 60 g gordura</p>' +
     '<h3>Café da manhã (07:00)</h3><ul><li>2 ovos mexidos</li><li>1 fatia de pão integral</li><li>1 banana</li></ul>' +
     '<h3>Almoço (12:30)</h3><ul><li>150 g de frango grelhado ou 150 g de peixe</li><li>4 colheres de sopa de arroz</li><li>1 concha de feijão</li><li>Salada à vontade</li></ul>' +
-    '<h3>Jantar (20:00)</h3><ul><li>Omelete de 3 ovos</li><li>Legumes refogados</li></ul>';
+    '<h3>Jantar (20:00)</h3><p>Opção 1</p><ul><li>Omelete de 3 ovos</li><li>Legumes refogados</li></ul><p>Opção 2</p><ul><li>150 g de carne moída</li><li>100 g de batata-doce</li></ul>';
   var pdf = Utilities.newBlob(html, 'text/html', 'teste.html').getAs('application/pdf');
   var p = iaDieta_({ arquivo: 'data:application/pdf;base64,' + Utilities.base64Encode(pdf.getBytes()) }).plano;
   Logger.log('PDF ok: ' + p.meals.length + ' refeições, metas ' + JSON.stringify(p.goals));
+  Logger.log('Opções do jantar: ' + (1 + ((p.meals[p.meals.length - 1] || {}).alts || []).length) + ' (o esperado é 2)');
   Logger.log('IA ok. A leitura de PDF está ligada no app.');
   return p;
 }
