@@ -41,11 +41,10 @@ Passo a passo para colocar no ar: [IMPLANTAR.md](IMPLANTAR.md).
 
 | Lance | Pts |
 |---|---|
-| Treino de musculação | 50 |
-| Corrida ou qualquer outro esporte | 50 |
-| Semana perfeita: 5 dias com treino na rodada | 50 |
+| Dia com treino (musculação, corrida ou outro esporte), 1 por dia | 30 |
+| Semana perfeita: 6 dias com treino na rodada | 50 |
 
-Vale para lances a partir de 04/01/2027 (`N_SO_TREINO_DESDE` em `nucleo.js`), quando o ciclo recomeça na rodada 1. A foto ou o print do treino é obrigatório. Conta 1 musculação e 1 corrida ou esporte por dia. O bônus é calculado a partir dos lances, não gravado: se o VAR anular um treino e a pessoa ficar abaixo de 5 dias, ele sai. Dieta e recorde pessoal não pontuam.
+Vale para lances a partir de 04/01/2027 (`N_SO_TREINO_DESDE` em `nucleo.js`), quando o ciclo recomeça na rodada 1. A foto ou o print do treino é obrigatório. Conta 1 treino por dia, de qualquer tipo. O bônus é calculado a partir dos lances, não gravado: se o VAR anular um treino e a pessoa ficar abaixo de 6 dias, ele sai. Dieta não pontua. O recorde pessoal saiu do app.
 
 Antes dessa data: musculação 50, recorde pessoal 10 (até 3), corrida ou esporte 35, refeição no plano 5 (até 5 por dia), dia nos macros 25.
 
@@ -53,7 +52,12 @@ Hábitos não contam no placar (`N_HABITOS_CONTAM = false` em `nucleo.js`): são
 
 Quem calcula os pontos é o servidor, pela tabela acima (`N_oficial` em `nucleo.js`): o que o aparelho manda como pontuação é ignorado.
 
-Cada 100 pontos do time viram 1 gol. Antes de 04/01/2027, o modo competitivo (só vale lance com foto) usava 80. A rodada vai de segunda a domingo.
+A partir de 04/01/2027, cada gol custa 100 pontos por integrante do time (`N_GOL_POR_INTEGRANTE`): time de 2, gol a 200; time de 3, gol a 300. Antes disso, era 1 gol a cada 100 pontos (80 no modo competitivo). A rodada vai de segunda a domingo.
+
+## Campeonato e Clássico
+
+- **Campeonato (individual):** a disputa principal. 12 semanas, de 04/01 a 28/03/2027 (`N_CAMP_INICIO`, `N_CAMP_SEMANAS`). Ranking por pontos; empate: semanas perfeitas, dias com treino, maior sequência de semanas perfeitas, quem chegou primeiro à pontuação (`N_campeonato`).
+- **Clássico (times):** extra. Rodadas fechadas do campeonato; ordem por vitórias, saldo de gols, gols feitos e semanas perfeitas do time (`N_classicoTemporada`).
 
 ## Resultados
 

@@ -323,10 +323,7 @@ const A = {
   recmore: () => { S.rlim += 20; render(); },
   switchwk: d => { S.active = d.k; S.editWk = false; S.comboOpen = null; render(false); },
   setrest: d => { S.rest = +d.v; render(); },
-  set: d => { const k = S.active, e = W[k].ex[+d.ex], st = ensureSess(k)[+d.ex], s = st.sets[+d.s]; s.done = !s.done;
-    if (s.done) { const best = melhorDe(e.n), e1 = s.kg > 0 ? e1rm(s.kg, s.reps) : 0, pr = best > 0 && e1 > best * 1.001; s.pr = pr;
-      if (pr) toast(`Recorde pessoal no ${e.n.toLowerCase()}: ${fmt(s.kg, s.kg % 1 ? 1 : 0)} kg × ${s.reps}`); startRest(); } else s.pr = false;
-    st.prs = st.sets.some(x => x.pr) ? 1 : 0; render(); },
+  set: d => { const s = ensureSess(S.active)[+d.ex].sets[+d.s]; s.done = !s.done; s.pr = false; if (s.done) startRest(); render(); },
   skiprest: () => { clearInterval(S.restT); $('#restbar').hidden = true; },
   togpost: () => { S.sheet.post = S.sheet.post === false; renderSheet(); },
   fmin: d => { S.sheet.min = +d.v; renderSheet(); },
@@ -340,13 +337,13 @@ const A = {
     if (Object.keys(sug).length) S.sug[k] = sug; else delete S.sug[k];
     S.done[k] = { sets: r.sets, vol: r.vol, prs: r.prs, photo: !!s.photo, kcal: s.kcal || null }; if (s.kcal) h.kcalAtiv = (h.kcalAtiv || 0) + s.kcal; closeSheet(); clearInterval(S.restT); $('#restbar').hidden = true;
     h.trained = true; h.sets = (h.sets || 0) + r.sets; h.setsPlan = (h.setsPlan || 0) + ss.reduce((a, e) => a + e.sets.length, 0); h.prs = (h.prs || 0) + r.prs; h.min = (h.min || 0) + s.min; if (s.min >= 60) h.longas = (h.longas || 0) + 1;
-    const txt = `${w.name} · ${w.sub} concluído${r.prs ? ` com ${r.prs} PR${r.prs > 1 ? 's' : ''}` : ''}`;
-    if (RACHA_ON && s.post !== false) { const cid = uidNovo(), texto = r.vol > 0 ? `${w.name} · ${w.sub} concluído. ${fmt(r.vol)} kg de volume${r.prs ? `, ${r.prs} PR${r.prs > 1 ? 's' : ''}` : ''}.` : `${w.name} · ${w.sub} concluído.`;
+    const txt = `${w.name} · ${w.sub} concluído`;
+    if (RACHA_ON && s.post !== false) { const cid = uidNovo(), texto = r.vol > 0 ? `${w.name} · ${w.sub} concluído. ${fmt(r.vol)} kg de volume.` : `${w.name} · ${w.sub} concluído.`;
       S.feed.unshift({ id: S.eu + '-' + cid, who: 'u', ts: Date.now(), text: texto, scene: 'dumbbell', photo: s.photo || null, reacoes: { like: [], fire: [] }, coments: [], pending: true });
       enfileirar('postar', { id: cid, texto, cena: 'dumbbell', foto: s.photo || null }); }
     const calc = N_oficial({ kind: 'treino', day: S.day, prs: r.prs });
     pushEvent(txt, calc.reduce((a, l) => a + l[1], 0), null, calc, { kind: 'treino', ev: s.photo ? 'foto' : null, photo: s.photo || null, vol: Math.round(r.vol), prs: r.prs, min: s.min });
-    addXP(120 + r.prs * 30, r.prs ? 'Recorde pessoal conta para o FOR.' : ''); toast('Treino concluído'); render(); },
+    addXP(120); toast('Treino concluído'); render(); },
   sdur: d => { S.sheet.dur = +d.v; renderSheet(); },
   regt: d => { S.sheet.t = d.v; S.sheet.aviso = null; renderSheet(); },
   regsport: d => { S.sheet.v = d.v; renderSheet(); },
@@ -377,7 +374,7 @@ const A = {
   hcount: d => { const h = S.habits[+d.i], was = h.val >= h.target; h.val = clamp(h.val + +d.v, 0, 30); if (h.val < h.target) h.photo = null;
     if (!was && h.val >= h.target) { addXP(10); if (regras().photo && N_habConta(regras(), h.id)) { render(); openSheet({ k: 'evid', what: 'habit', i: +d.i }); return; } toast(`${h.name}: meta do dia batida`); }
     if (was !== (h.val >= h.target)) habitEvent(); render(); },
-  greencard: () => toast('Cartão verde protege sua sequência num dia sem lance. Ganhe 1 a cada semana em que treinar todos os dias do plano (máximo 3).', 4500),
+  seqinfo: () => toast(`Sequência: semanas seguidas com ${N_META_SEMANA} dias de treino. Uma semana abaixo disso zera a contagem, sem tirar pontos.`, 4500),
   hic: d => { S.sheet.ic = d.v; renderSheet(); }, htype: d => { S.sheet.type = d.v; renderSheet(); }, htarget: d => { S.sheet.target = clamp(S.sheet.target + +d.v, 1, 30); renderSheet(); },
   addhabit: () => { const s = S.sheet, n = (s.name || '').trim(); if (!n) { toast('Dê um nome ao hábito'); return; }
     if (S.habits.length >= N_LIMITES.habitos) { toast(`Máximo de ${N_LIMITES.habitos} hábitos. Apague um para criar outro.`); return; }
@@ -541,7 +538,7 @@ function aplicarRota() {
   const cv = h.match(/convite=([A-Za-z0-9]+)/);
   if (cv) { if (!S.sessao) S.login = { modo: 'novo', convite: cv[1].toUpperCase() }; return; }
   const [tab, sub] = h.split('/');
-  if (SCR[tab]) { S.tab = tab; if (tab === 'racha' && sub) S.rv = sub === 'liga' ? 'liga' : sub; if (tab === 'treino' && sub) S.tv = sub; if (tab === 'dieta' && sub) S.dv = sub; }
+  if (SCR[tab]) { S.tab = tab; if (tab === 'racha' && sub) S.rv = sub === 'liga' ? 'campeonato' : sub; if (tab === 'treino' && sub) S.tv = sub; if (tab === 'dieta' && sub) S.dv = sub; }
   history.replaceState(null, '', location.pathname);
 }
 window.addEventListener('hashchange', () => { aplicarRota(); render(false); });

@@ -175,7 +175,8 @@ function verificarAvisos() {
 
   if (dow === 0 && hora === 19 && !feito('placar')) {
     var seg = N_segunda(hoje), evs = ler_('Eventos').filter(function (r) { return r.Dia >= seg && r.Excluido !== 'sim'; }).map(evParaApp_);
-    var pl = N_placar(evs, regras_(), seg), c = cfg_();
+    var ativos = pessoasAtivas_(), tam = { A: ativos.filter(function (p) { return p.Time === 'A'; }).length, B: ativos.filter(function (p) { return p.Time === 'B'; }).length };
+    var pl = N_placar(evs, regras_(), seg, tam), c = cfg_();
     var lider = pl.A === pl.B ? 'Empatado. Um treino hoje decide.' : (pl.A > pl.B ? nomeTime_('A') : nomeTime_('B')) + ' na frente. Fecha às 23:59.';
     pessoasAtivas_().forEach(function (p) {
       avisarPessoa_(p.ID, 'placar', { titulo: 'Rodada fecha hoje: ' + siglaTime_('A') + ' ' + pl.A + ' × ' + pl.B + ' ' + siglaTime_('B'), corpo: lider, url: '#racha/classico', tag: 'placar' });
