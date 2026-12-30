@@ -269,36 +269,68 @@ function resumoSessao(k) { const ss = ensureSess(k);
 SH.finish = s => { const k = S.active, w = W[k], r = resumoSessao(k), need = exigeFoto() && !s.photo;
   s.min = s.min || W[k].min || 50;
   return `${head(esc(w.name + ' · ' + w.sub), 'Fechar o treino')}
-  <div class="grid3 num"><div class="stat"><span class="eb">Séries</span><b>${r.sets}</b></div><div class="stat"><span class="eb">Volume</span><b>${fmt(r.vol)}</b><span class="tiny muted">kg</span></div><div class="stat"><span class="eb">PRs</span><b class="c-acc">${r.prs}</b></div></div>
-  ${r.sets === 0 ? `<div class="note warn"><span>Nenhuma série marcada. Marque as séries feitas para o treino contar.</span></div>` : ''}
-  <p class="eb">Duração</p><div class="chips">${[...new Set([30, 45, 60, 75, 90, s.min])].sort((a, b) => a - b).map(d => `<button class="chip ${s.min === d ? 'on' : ''}" data-a="fmin" data-v="${d}">${d} min</button>`).join('')}</div>
-  <label class="drop" for="wkphoto">${s.photo ? `<div class="ph-box"><img src="${s.photo}" alt="Foto do treino"></div><span class="small muted">Toque para trocar</span>` : `${ic('camera', 34, 1.5)}<span class="h3">Foto do treino</span><span class="small muted">${exigeFoto() ? 'Obrigatória para o treino contar.' : (RACHA_ON ? 'Opcional. Vale como evidência e vai para a resenha.' : 'Opcional. Vale como evidência.')} Também serve o print do relógio${S.G && S.G.ia ? ': a gente lê a duração e as calorias' : ''}.</span>`}</label>
-  <input type="file" id="wkphoto" class="hidefile" accept="image/*" data-file="wk">
+  ${fotoTreino(s, 'wkphoto', 'wk', 'Foto do treino', 'Foto na academia ou print do relógio')}
   ${notaPrint(s)}
+  ${r.sets ? `<div class="grid3 num"><div class="stat"><span class="eb">Séries</span><b>${r.sets}</b></div><div class="stat"><span class="eb">Volume</span><b>${fmt(r.vol)}</b><span class="tiny muted">kg</span></div><div class="stat"><span class="eb">PRs</span><b class="c-acc">${r.prs}</b></div></div>`
+    : `<p class="small muted">Nenhuma série marcada. O treino conta do mesmo jeito; as séries só entram no volume e na evolução de carga.</p>`}
+  <p class="eb">Duração</p><div class="chips">${[...new Set([30, 45, 60, 75, 90, s.min])].sort((a, b) => a - b).map(d => `<button class="chip ${s.min === d ? 'on' : ''}" data-a="fmin" data-v="${d}">${d} min</button>`).join('')}</div>
   ${RACHA_ON ? `<div class="between"><span class="small">Postar na resenha</span><button class="tog ${s.post !== false ? 'on' : ''}" data-a="togpost" aria-label="Postar na resenha" aria-pressed="${s.post !== false}"></button></div>` : ''}
   <div class="note"><span>${RACHA_ON ? `Vale <b>+50 pts</b> pro ${esc(teamName(myTeam()))}${r.prs && !N_soTreino(S.day) ? ` e <b>+${Math.min(r.prs, 3) * 10}</b> pelos PRs` : ''}. ` : ''}XP: <b>+${120 + r.prs * 30}</b>.</span></div>
-  <button class="btn block" data-a="finish" ${need || r.sets === 0 ? 'disabled' : ''}>${need ? 'Envie a foto para concluir' : 'Concluir treino'}</button>`; };
+  <button class="btn block" data-a="finish" ${need ? 'disabled' : ''}>${need ? 'Envie a foto para concluir' : 'Concluir treino'}</button>`; };
+/* Quadro da foto ou do print. Fica no topo das telas de registro: é obrigatório e, quando a leitura do print está ligada, já preenche os números. */
+function fotoTreino(s, id, chave, titulo, dica) {
+  if (s.photo) return `<label class="drop" for="${id}" style="padding:14px"><div class="ph-box"><img src="${s.photo}" alt="${esc(titulo)}"></div><span class="small muted">Toque para trocar</span></label><input type="file" id="${id}" class="hidefile" accept="image/*" data-file="${chave}">`;
+  return `<label class="drop" for="${id}" style="padding:14px">${ic('camera', 30, 1.5)}<span class="h3">${esc(titulo)}${exigeFoto() ? '' : ' · opcional'}</span><span class="small muted">${esc(dica)}${S.G && S.G.ia ? '. A gente lê os números do print.' : '.'}</span></label><input type="file" id="${id}" class="hidefile" accept="image/*" data-file="${chave}">`;
+}
 SH.sport = s => { const sp = SPORTS.find(x => x.n === s.v) || SPORTS[5]; s.dur = s.dur || 60; s.pse = s.pse || 6; const need = exigeFoto() && !s.photo;
-  return `${head('Registrar', sp.n)}<p class="eb">Duração</p><div class="chips">${[...new Set([30, 45, 60, 90, 120, s.dur])].sort((a, b) => a - b).map(d => `<button class="chip ${s.dur === d ? 'on' : ''}" data-a="sdur" data-v="${d}">${d} min</button>`).join('')}</div>
+  return `${head('Registrar', sp.n)}
+  ${fotoTreino(s, 'sportfile', 'sport', 'Foto ou print', 'Foto na quadra ou print do relógio')}
+  ${notaPrint(s)}
+  <p class="eb">Duração</p><div class="chips">${[...new Set([30, 45, 60, 90, 120, s.dur])].sort((a, b) => a - b).map(d => `<button class="chip ${s.dur === d ? 'on' : ''}" data-a="sdur" data-v="${d}">${d} min</button>`).join('')}</div>
   <label class="eb" for="pse">Intensidade percebida · <span id="pseval">${s.pse}</span>/10</label><input type="range" id="pse" min="1" max="10" value="${s.pse}" data-i="pse">
   <div class="between tiny muted"><span>Leve</span><span>Moderado</span><span>Máximo</span></div>
-  <p class="eb">Evidência${exigeFoto() ? ' · obrigatória' : ' · opcional'}</p>
-  <label class="drop" for="sportfile" style="padding:14px">${s.photo ? `<div class="ph-box"><img src="${s.photo}" alt="Foto do jogo"></div><span class="small muted">Toque para trocar</span>` : `${ic('camera', 26, 1.5)}<span class="small"><b>Foto na quadra ou print do relógio</b>${S.G && S.G.ia ? ' · a gente lê os números' : ''}</span>`}</label><input type="file" id="sportfile" class="hidefile" accept="image/*" data-file="sport">
-  ${notaPrint(s)}
   <div class="note"><span>Vale <b>+${N_ptsEsporte(S.day)} pts</b> pro time e <b>+60 XP</b>. Sessões de 60 min ou mais sobem RES.</span></div>
   <button class="btn block" data-a="logsport" ${need ? 'disabled' : ''}>${need ? 'Envie a evidência para registrar' : 'Registrar'}</button>`; };
 SH.run = s => { const w = S.week[diaIdx(S.day)] || {}; s.rt = s.rt || (w.type === 'run' && w.rt) || 'Rodagem'; const need = exigeFoto() && !s.photo;
   const km = parseFloat(String(s.km || '').replace(',', '.')), sec = parseTempo(s.tempo), ok = km > 0 && sec > 0;
   return `${head('Corrida', 'Registrar corrida')}
+  ${fotoTreino(s, 'runfile', 'run', 'Print da corrida', 'Print do relógio, do Strava ou do app Fitness')}
+  ${notaPrint(s)}
   <p class="eb">Tipo</p><div class="chips">${RUNT.map(t => `<button class="chip ${s.rt === t ? 'on' : ''}" data-a="runrt" data-v="${t}">${t}</button>`).join('')}</div>
   <div class="grid2">${inp('runkm', 'Distância (km)', s.km || (w.type === 'run' && w.km) || '', 'inputmode="decimal" placeholder="Ex.: 8,2"')}${inp('runtempo', 'Tempo · só os números', s.tempo || '', 'inputmode="numeric" placeholder="4730 = 47:30" autocomplete="off"')}</div>
   ${inp('runfc', 'FC média (opcional)', s.fc || '', 'inputmode="numeric" placeholder="Ex.: 148"')}
   <p class="small muted" id="runpace">${ok ? `Pace: <b>${pace(sec / km)}/km</b>` : 'Preencha distância e tempo para ver o pace.'}</p>
-  <p class="eb">Evidência${exigeFoto() ? ' · obrigatória' : ' · opcional'}</p>
-  <label class="drop" for="runfile" style="padding:14px">${s.photo ? `<div class="ph-box"><img src="${s.photo}" alt="Print da corrida"></div><span class="small muted">Toque para trocar</span>` : `${ic('watch', 26, 1.5)}<span class="small"><b>Print do relógio, do Strava ou do app Fitness</b>${S.G && S.G.ia ? ' · a gente lê os números' : ''}</span>`}</label><input type="file" id="runfile" class="hidefile" accept="image/*" data-file="run">
-  ${notaPrint(s)}
   <div class="note"><span>Vale <b>+${N_ptsEsporte(S.day)} pts</b> pro time e <b>+60 XP</b>. O pace alimenta o RIT do seu card.</span></div>
   <button class="btn block" data-a="logrun" ${need ? 'disabled' : ''}>${need ? 'Envie a evidência para registrar' : 'Registrar corrida'}</button>`; };
+/* Registro rápido: escolhe o tipo, manda a foto ou o print e registra. O resto é opcional e já vem preenchido. */
+const REGT = [['musc', 'Musculação', 'dumbbell'], ['run', 'Corrida', 'shoe'], ['sport', 'Outro esporte', 'ball']];
+function regPadrao(s) {
+  const w = S.week[diaIdx(S.day)] || {};
+  if (!s.t) s.t = w.type === 'run' || w.type === 'sport' ? w.type : 'musc';
+  if (!s.v) s.v = w.type === 'sport' && SPORTS.some(x => x.n === w.title) ? w.title : SPORTS[0].n;
+  if (!s.wk || !W[s.wk]) s.wk = w.type === 'musc' && W[w.key] ? w.key : W[S.active] ? S.active : Object.keys(W)[0];
+  if (!s.rt) s.rt = (w.type === 'run' && w.rt) || 'Corrida livre';
+  s.min = s.min || (W[s.wk] && W[s.wk].min) || 60; s.dur = s.dur || 60; s.pse = s.pse || 6;
+}
+/* Já há um lance desse tipo hoje? O placar conta 1 musculação e 1 corrida ou esporte por dia. */
+function jaRegistrou(t) { const h = S.hist[S.day] || {}; return t === 'musc' ? Object.keys(S.done).length > 0 : !!(h.runs || h.sport); }
+SH.reg = s => { regPadrao(s); const need = exigeFoto() && !s.photo, ks = Object.keys(W);
+  const km = parseFloat(String(s.km || '').replace(',', '.')), sec = parseTempo(s.tempo), ok = km > 0 && sec > 0;
+  const series = s.t === 'musc' && W[s.wk] ? resumoSessao(s.wk).sets : 0;
+  return `${head(capital(fmtData(S.day)), 'Registrar treino')}
+  <div class="chips">${REGT.map(([v, l, i]) => `<button class="chip ${s.t === v ? 'on' : ''}" data-a="regt" data-v="${v}">${ic(i, 14)} ${l}</button>`).join('')}</div>
+  ${s.t === 'sport' ? `<div class="chips">${SPORTS.map(x => `<button class="chip ${s.v === x.n ? 'on' : ''}" data-a="regsport" data-v="${x.n}">${x.n}</button>`).join('')}</div>` : ''}
+  ${s.t === 'musc' && ks.length > 1 ? `<div class="chips">${ks.map(k => `<button class="chip ${s.wk === k ? 'on' : ''}" data-a="regwk" data-v="${k}">${esc(W[k].name)} · ${esc(W[k].sub)}</button>`).join('')}</div>` : ''}
+  ${fotoTreino(s, 'regfile', 'reg', s.t === 'run' ? 'Print da corrida' : 'Foto ou print do treino', s.t === 'run' ? 'Print do relógio, do Strava ou do app Fitness' : s.t === 'sport' ? 'Foto na quadra ou print do relógio' : 'Foto na academia ou print do relógio')}
+  ${notaPrint(s)}
+  ${s.t === 'musc' ? `<p class="eb">Duração</p><div class="chips">${[...new Set([30, 45, 60, 75, 90, s.min])].sort((a, b) => a - b).map(d => `<button class="chip ${s.min === d ? 'on' : ''}" data-a="fmin" data-v="${d}">${d} min</button>`).join('')}</div>
+    ${series ? `<p class="small muted">As ${series} séries que você marcou entram no volume.</p>` : `<p class="small muted">Quer acompanhar carga e séries? Use Treino › Musculação. Não é preciso para pontuar.</p>`}` : ''}
+  ${s.t === 'run' ? `<div class="grid2">${inp('runkm', 'Distância (km) · opcional', s.km || '', 'inputmode="decimal" placeholder="Ex.: 8,2"')}${inp('runtempo', 'Tempo · opcional', s.tempo || '', 'inputmode="numeric" placeholder="4730 = 47:30" autocomplete="off"')}</div>
+    <p class="small muted" id="runpace">${ok ? `Pace: <b>${pace(sec / km)}/km</b>` : 'Sem distância e tempo, a corrida conta do mesmo jeito, só não entra no seu pace.'}</p>` : ''}
+  ${s.t === 'sport' ? `<p class="eb">Duração</p><div class="chips">${[...new Set([30, 45, 60, 90, 120, s.dur])].sort((a, b) => a - b).map(d => `<button class="chip ${s.dur === d ? 'on' : ''}" data-a="sdur" data-v="${d}">${d} min</button>`).join('')}</div>` : ''}
+  ${jaRegistrou(s.t) && N_soTreino(S.day) ? `<div class="note warn"><span>Você já registrou ${s.t === 'musc' ? 'uma musculação' : 'uma corrida ou esporte'} hoje. O placar conta 1 por dia, então este registro não soma pontos.</span></div>`
+    : RACHA_ON ? `<div class="note"><span>Vale <b>+${s.t === 'musc' ? 50 : N_ptsEsporte(S.day)} pts</b> pro ${esc(teamName(myTeam()))}.</span></div>` : ''}
+  <button class="btn block" data-a="regok" ${need ? 'disabled' : ''}>${need ? 'Envie a foto ou o print para registrar' : 'Registrar'}</button>`; };
 /* O teclado numérico do iPhone não tem ":". A pessoa digita só os números e os ":" entram sozinhos, da direita
    para a esquerda, como num cronômetro: 4730 → 47:30, 10512 → 1:05:12. Até 2 números valem minutos (47 = 47 min). */
 function fmtTempo(v) {
