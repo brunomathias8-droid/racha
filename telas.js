@@ -424,6 +424,23 @@ function rachaClassico() {
   ${classicoTemporada()}
   <button class="btn ghost block" data-a="sheet" data-k="rules">Como os pontos viram gols</button>`;
 }
+/* Campeões Atuais: foto do campeão individual e do time campeão do Clássico da temporada fechada.
+   Enquanto a primeira temporada não acaba, mostra quem lidera agora, com o aviso de quando sai o campeão. */
+function campeoesAtuais() {
+  const h = hoje(), fim = N_campFim(), fechou = h > fim, ate = fechou ? fim : h, ids = S.members.map(m => m.id);
+  if (!ids.length) return '';
+  const rk = N_campeonato(S.events, regras(), ids, ate), top = rk[0] && rk[0].pts > 0 ? rk[0] : null;
+  const T = N_classicoTemporada(S.events, regras(), { A: tamTime('A'), B: tamTime('B') }, fechou ? somaDias(fim, 1) : h), o = T.ordem;
+  const empatou = o.length === 2 && o[0].v === o[1].v && o[0].gols - o[0].contra === o[1].gols - o[1].contra && o[0].gols === o[1].gols && o[0].perfeitas === o[1].perfeitas;
+  const timeTop = T.rodadas.length && !empatou ? o[0].time : null;
+  const titulo = fechou ? 'Campeões atuais' : (h < N_CAMP_INICIO ? `Campeões atuais · os primeiros saem em ${fmtCurta(fim)}` : `Quem lidera agora · os campeões saem em ${fmtCurta(fim)}`);
+  const indiv = top ? `<div class="stack" style="align-items:center;gap:6px;min-width:0"><span class="eb">${fechou ? 'Campeão' : 'Líder'} do Campeonato</span>${pcard(person(top.id), 'sm')}<span class="small"><b>${nomeDe(top.id)}</b> · ${top.pts} pts</span></div>`
+    : `<div class="stack" style="align-items:center;gap:6px"><span class="eb">Campeonato</span><span class="tile">${ic('trophy', 22)}</span><span class="small muted">Ninguém pontuou ainda</span></div>`;
+  const mem = timeTop ? S.members.filter(m => m.team === timeTop) : [];
+  const time = timeTop ? `<div class="stack" style="align-items:center;gap:6px;min-width:0"><span class="eb">${fechou ? 'Campeão' : 'Líder'} do Clássico</span><div class="hrow" style="gap:4px;flex-wrap:wrap;justify-content:center">${mem.map(m => av(person(m.id), 52)).join('')}</div><span class="small"><b>${esc(teamName(timeTop))}</b> · ${T.times[timeTop].v} vitória${T.times[timeTop].v === 1 ? '' : 's'}</span></div>`
+    : `<div class="stack" style="align-items:center;gap:6px"><span class="eb">Clássico</span><span class="tile">${ic('shield', 22)}</span><span class="small muted">${T.rodadas.length ? 'Times empatados' : 'Nenhuma rodada fechada'}</span></div>`;
+  return `<div class="panel"><p class="eb">${titulo}</p><div class="grid2" style="align-items:start">${indiv}${time}</div></div>`;
+}
 function rachaCampeonato() {
   const h = hoje(), ini = N_CAMP_INICIO, fim = N_campFim(), antes = h < ini, acabou = h > fim;
   const rk = N_campeonato(S.events, regras(), S.members.map(m => m.id), h), pos = rk.findIndex(x => x.id === 'u'), eu = rk[pos], acima = pos > 0 ? rk[pos - 1] : null;
@@ -433,6 +450,7 @@ function rachaCampeonato() {
   const linha = antes ? `Começa segunda, ${fmtCurta(ini)}. Todo mundo sai do zero.` : !eu ? '' : acima ? `${acima.pts - eu.pts} pts atrás de ${nomeDe(acima.id)}` : eu.pts ? (acabou ? 'Você é o campeão.' : 'Você lidera o campeonato.') : 'Ninguém pontuou ainda.';
   return `<div class="panel hero"><p class="eb" style="color:var(--hero-mut)">${antes ? `Campeonato · ${N_CAMP_SEMANAS} semanas, de ${fmtCurta(ini)} a ${fmtCurta(fim)}` : acabou ? `Campeonato encerrado em ${fmtCurta(fim)}` : `Campeonato · semana ${sem} de ${N_CAMP_SEMANAS} · termina ${fmtCurta(fim)}`}</p>
     <div class="between"><div><p class="big" style="font-size:44px">${eu && !antes ? (pos + 1) + 'º' : '—'}</p><p class="small">${linha}</p></div><div style="text-align:right"><p class="big" style="font-size:36px">${eu ? eu.pts : 0}</p><span class="tiny" style="color:var(--hero-mut)">pontos seus</span></div></div></div>
+  ${campeoesAtuais()}
   ${craque && craque.p ? `<div class="row" style="cursor:default">${av(person(craque.m.id), 44)}<span><span class="t">Craque da semana passada: ${nomeDe(craque.m.id)}</span><span class="s">${craque.p} pts</span></span><span class="tile">${ic('trophy', 18)}</span></div>` : ''}
   ${sec('Classificação')}
   <div class="panel tbwrap"><table class="tb"><thead><tr><th>#</th><th>Jogador</th><th>Pts</th><th>Sem. perfeitas</th><th>Dias</th></tr></thead><tbody>
